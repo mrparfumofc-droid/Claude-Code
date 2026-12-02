@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mundo "livro-caixa moderno" do Sistema JG: papel quente, tinta verde-escura. -->
+<resources>
+    <color name="bg">#F5F4EF</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface2">#ECEAE2</color>
+    <color name="line">#E4E1D8</color>
+    <color name="ink">#191C19</color>
+    <color name="ink2">#474B45</color>
+    <color name="ink3">#676B63</color>
+    <color name="accent">#0C7352</color>
+    <color name="accent_ink">#FFFFFF</color>
+    <color name="accent_soft">#DCEDE4</color>
+    <color name="neg">#B1271F</color>
+    <color name="warn">#8A5A00</color>
+    <color name="barra">#C9C5B8</color>
+    <!-- contas: paleta categorica validada (ordem fixa, nunca reciclada) -->
+    <color name="conta1">#2A78D6</color>
+    <color name="conta2">#EB6834</color>
+    <color name="conta3">#1BAF7A</color>
+    <color name="conta4">#EDA100</color>
+    <color name="conta5">#E87BA4</color>
+    <color name="conta6">#6250D6</color>
+    <color name="icone_fundo">#14201A</color>
+</resources>

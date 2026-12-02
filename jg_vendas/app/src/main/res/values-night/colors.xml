@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#111411</color>
+    <color name="surface">#191D19</color>
+    <color name="surface2">#1E231F</color>
+    <color name="line">#2A302B</color>
+    <color name="ink">#ECEFEA</color>
+    <color name="ink2">#BEC5BC</color>
+    <color name="ink3">#98A197</color>
+    <color name="accent">#43C294</color>
+    <color name="accent_ink">#062218</color>
+    <color name="accent_soft">#15332A</color>
+    <color name="neg">#F0867D</color>
+    <color name="warn">#E7B454</color>
+    <color name="barra">#3F4840</color>
+    <color name="conta1">#3987E5</color>
+    <color name="conta2">#D95926</color>
+    <color name="conta3">#199E70</color>
+    <color name="conta4">#C98500</color>
+    <color name="conta5">#D55181</color>
+    <color name="conta6">#9085E9</color>
+</resources>

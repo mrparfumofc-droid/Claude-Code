@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tres colunas subindo; a mais alta em verde (a venda de agora). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#F5F4EF"
+        android:pathData="M33,75 V60 a3,3 0 0 1 3,-3 h5 a3,3 0 0 1 3,3 V75 Z" />
+    <path
+        android:fillColor="#F5F4EF"
+        android:pathData="M48.5,75 V49 a3,3 0 0 1 3,-3 h5 a3,3 0 0 1 3,3 V75 Z" />
+    <path
+        android:fillColor="#43C294"
+        android:pathData="M64,75 V36 a3,3 0 0 1 3,-3 h5 a3,3 0 0 1 3,3 V75 Z" />
+</vector>
