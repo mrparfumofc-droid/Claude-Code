@@ -1,0 +1,77 @@
+name: Liz Vendas — gerar APK
+
+on:
+  push:
+    branches: [liz-vendas]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: liz_vendas
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Chave de assinatura
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            B64=$(printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | python3 -c "import re,sys; print(max(re.findall(r'[A-Za-z0-9+/]+=*', sys.stdin.read()) or [''], key=len))")
+            printf '%s' "$B64" | base64 -d > app/release.jks
+            {
+              echo "storeFile=release.jks"
+              echo "storePassword=$(printf '%s' "$STORE_PW" | tr -d '[:space:]')"
+              echo "keyAlias=$(printf '%s' "$KEY_ALIAS" | tr -d '[:space:]')"
+              echo "keyPassword=$(printf '%s' "$KEY_PW" | tr -d '[:space:]')"
+            } > key.properties
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Sem secrets de assinatura: usando chave de debug."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Gerar APK
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Renomear APK
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          cp "$APK" "liz-vendas-${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liz-vendas-apk
+          path: liz_vendas/liz-vendas-${{ github.run_number }}.apk
+
+      - name: Publicar na página de Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: liz-vendas-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Liz Vendas — build ${{ github.run_number }}
+          body: APK do app Liz Vendas (acompanhar vendas com aviso sonoro). Baixe o arquivo .apk abaixo e abra no celular para instalar.
+          files: liz_vendas/liz-vendas-${{ github.run_number }}.apk
+          # Sempre pré-versão: a "latest" do repositório é usada pelo app da Bíblia para se atualizar.
+          prerelease: true
+          make_latest: false
