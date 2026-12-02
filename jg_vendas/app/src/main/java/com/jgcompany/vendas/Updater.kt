@@ -8,79 +8,62 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
-import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
 
 data class NovaVersao(val numero: Long, val url: String)
 
 /**
- * Atualização pelo GitHub: procura nas Releases a tag jg-vendas-N mais alta e instala.
+ * Atualização pelo GitHub. Cada build publicado fica num endereço fixo
+ * (releases/download/jg-vendas-N/jg-vendas-N.apk): o app testa os próximos números e pega o mais alto
+ * que existir. Não usa a API do GitHub, que tem limite de consultas por rede.
+ *
  * No Android 12 ou mais novo o sistema deixa o app atualizar a si mesmo sem toque
  * (depois da primeira instalação); nos outros casos pede uma confirmação na tela.
  */
 object Updater {
-    private const val RELEASES = "https://api.github.com/repos/mrparfumofc-droid/Claude-Code/releases?per_page=40"
-    private const val PREFIXO = "jg-vendas-"
+    private const val BASE = "https://github.com/mrparfumofc-droid/Claude-Code/releases/download/jg-vendas-"
     private const val MEIA_HORA = 30L * 60L * 1000L
+    private const val ADIANTE = 6L // builds que falham não publicam: olha alguns números à frente
 
     fun versaoAtual(ctx: Context): Long {
         val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
         return if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
     }
 
-    /** Consulta o GitHub (no máximo a cada 30 min, salvo se forçar). Devolve a versão nova ou null. */
-    fun procurar(ctx: Context, forcar: Boolean): NovaVersao? {
-        val prefs = Api.prefs(ctx)
-        val agora = System.currentTimeMillis()
-        if (!forcar && agora - prefs.getLong("upd_quando", 0L) < MEIA_HORA) {
-            val n = prefs.getLong("upd_numero", 0L)
-            val u = prefs.getString("upd_url", "") ?: ""
-            return if (n > versaoAtual(ctx) && u.isNotEmpty()) NovaVersao(n, u) else null
-        }
-        val con = URL(RELEASES).openConnection() as HttpURLConnection
+    private fun endereco(n: Long): String = BASE + n + "/jg-vendas-" + n + ".apk"
+
+    private fun existe(n: Long): Boolean {
+        val con = URL(endereco(n)).openConnection() as HttpURLConnection
         try {
+            con.requestMethod = "HEAD"
             con.connectTimeout = 15000
-            con.readTimeout = 20000
-            con.setRequestProperty("Accept", "application/vnd.github+json")
+            con.readTimeout = 15000
+            con.instanceFollowRedirects = true
             con.setRequestProperty("User-Agent", "JGVendas")
-            if (con.responseCode != 200) {
-                // GitHub recusou (limite de consultas, por exemplo): só tenta de novo daqui a 10 min
-                prefs.edit().putLong("upd_quando", agora - MEIA_HORA + 10L * 60L * 1000L).apply()
-                return null
-            }
-            val arr = JSONArray(con.inputStream.bufferedReader().use { it.readText() })
-            var melhor: NovaVersao? = null
-            for (i in 0 until arr.length()) {
-                val r = arr.getJSONObject(i)
-                val tag = r.optString("tag_name")
-                if (!tag.startsWith(PREFIXO) || r.optBoolean("draft")) {
-                    continue
-                }
-                val n = tag.removePrefix(PREFIXO).toLongOrNull() ?: continue
-                val assets = r.optJSONArray("assets") ?: continue
-                var url = ""
-                for (k in 0 until assets.length()) {
-                    val a = assets.getJSONObject(k)
-                    if (a.optString("name").endsWith(".apk")) {
-                        url = a.optString("browser_download_url")
-                    }
-                }
-                val atual = melhor
-                if (url.isNotEmpty() && (atual == null || n > atual.numero)) {
-                    melhor = NovaVersao(n, url)
-                }
-            }
-            val achou = melhor
-            prefs.edit()
-                .putLong("upd_quando", agora)
-                .putLong("upd_numero", achou?.numero ?: 0L)
-                .putString("upd_url", achou?.url ?: "")
-                .apply()
-            return if (achou != null && achou.numero > versaoAtual(ctx)) achou else null
+            return con.responseCode == 200
         } finally {
             con.disconnect()
         }
+    }
+
+    /** Procura versão nova (no máximo a cada 30 min, salvo se forçar). Devolve a versão nova ou null. */
+    fun procurar(ctx: Context, forcar: Boolean): NovaVersao? {
+        val prefs = Api.prefs(ctx)
+        val agora = System.currentTimeMillis()
+        val atual = versaoAtual(ctx)
+        if (!forcar && agora - prefs.getLong("upd_quando", 0L) < MEIA_HORA) {
+            val n = prefs.getLong("upd_numero", 0L)
+            return if (n > atual) NovaVersao(n, endereco(n)) else null
+        }
+        var melhor = 0L
+        for (n in (atual + 1L)..(atual + ADIANTE)) {
+            if (existe(n)) {
+                melhor = n
+            }
+        }
+        prefs.edit().putLong("upd_quando", agora).putLong("upd_numero", melhor).apply()
+        return if (melhor > atual) NovaVersao(melhor, endereco(melhor)) else null
     }
 
     /** Baixa o APK e entrega ao instalador do Android. */
