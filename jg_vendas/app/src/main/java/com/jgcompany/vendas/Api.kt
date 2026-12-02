@@ -34,6 +34,7 @@ data class Venda(
     val cliente: String,
     val local: String,
     val itens: String,
+    val sku: String,
     val pagto: String,
     val ev: Long,
 )
@@ -93,6 +94,7 @@ object Api {
         cliente = s(o, "cliente"),
         local = s(o, "local"),
         itens = s(o, "itens"),
+        sku = s(o, "sku"),
         pagto = s(o, "pagto"),
         ev = if (o.isNull("ev")) 0L else o.optLong("ev", 0L),
     )

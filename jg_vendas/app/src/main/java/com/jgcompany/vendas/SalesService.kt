@@ -193,15 +193,18 @@ class SalesService : Service() {
 
         fun avisarVenda(ctx: Context, v: Venda) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
+            // Título: canal da venda + valor. Linha de baixo: SKU e produto.
+            // Um item só, quantidade 1: mostra o SKU sem o "1x" na frente.
+            val sku = if (v.sku.startsWith("1x ") && !v.sku.contains(" + ")) v.sku.substring(3) else v.sku
             val linhas = listOf(
-                v.lojaNome,
                 v.itens,
+                if (sku.isEmpty()) "" else "SKU: $sku",
                 listOf(v.pagto, v.local).filter { it.isNotEmpty() }.joinToString(" · "),
             ).filter { it.isNotEmpty() }
             val n = Notification.Builder(ctx, CANAL_VENDA)
                 .setSmallIcon(R.drawable.ic_stat_venda)
-                .setContentTitle("Venda aprovada · " + Api.reais(v.valor))
-                .setContentText(listOf(v.lojaNome, v.itens).filter { it.isNotEmpty() }.joinToString(" · "))
+                .setContentTitle(v.lojaNome + " · " + Api.reais(v.valor))
+                .setContentText(listOf(sku, v.itens).filter { it.isNotEmpty() }.joinToString(" · "))
                 .setStyle(Notification.BigTextStyle().bigText(linhas.joinToString("\n")))
                 .setColor(ctx.getColor(R.color.accent))
                 .setAutoCancel(true)
@@ -230,7 +233,10 @@ class SalesService : Service() {
         fun avisarTeste(ctx: Context) {
             avisarVenda(
                 ctx,
-                Venda("teste", "Teste do aviso", "0", 123.45, "", "", "", "1x Perfume de teste", "Pix", 99_999L)
+                Venda(
+                    "teste", "ML Sr Parfum (teste)", "0", 123.45, "", "", "",
+                    "1x Perfume de teste Eau de Parfum 100ml", "1x PERFUME-TESTE-100ML", "Pix", 99_999L
+                )
             )
         }
 

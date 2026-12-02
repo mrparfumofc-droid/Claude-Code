@@ -61,9 +61,14 @@ type Linha = {
   cliente: string;
   local: string;
   itens: string;
+  sku: string;
   qtd: number;
   pagto: string;
 };
+
+// "2x SKU-A + 1x SKU-B" (só dos itens que têm SKU cadastrado)
+const listaSku = (prods: { sku: string; qtd: number }[]) =>
+  corta(prods.filter((p) => p.sku).map((p) => `${p.qtd}x ${p.sku}`).join(" + "), 140);
 
 const DIAS_FUNDO = 62;
 const corta = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
@@ -138,7 +143,7 @@ async function syncML(l: Loja): Promise<{ itens: Linha[]; uid: number }> {
     const vivos = os.filter((o) => st(o) !== "cancelado");
     const usar = vivos.length ? vivos : os;
     const status = !vivos.length ? "cancelado" : vivos.some((o) => st(o) === "aprovado") ? "aprovado" : "aguardando";
-    const prods = usar.flatMap((o) => (o.order_items ?? []).map((i: Qualquer) => ({ nome: String(i.item?.title ?? ""), qtd: Number(i.quantity) || 1 })));
+    const prods = usar.flatMap((o) => (o.order_items ?? []).map((i: Qualquer) => ({ nome: String(i.item?.title ?? ""), sku: String(i.item?.seller_sku ?? "").trim(), qtd: Number(i.quantity) || 1 })));
     const pg = usar.flatMap((o) => o.payments ?? []).find((p: Qualquer) => p.status === "approved") ?? (usar[0].payments ?? [])[0];
     itens.push({
       id: chave,
@@ -148,6 +153,7 @@ async function syncML(l: Loja): Promise<{ itens: Linha[]; uid: number }> {
       cliente: String(usar[0].buyer?.nickname ?? ""),
       local: "",
       itens: corta(prods.map((p) => `${p.qtd}x ${p.nome}`).join(" + "), 140),
+      sku: listaSku(prods),
       qtd: prods.reduce((s, p) => s + p.qtd, 0) || 1,
       pagto: pg ? (PG_ML[pg.payment_type] ?? "") : "",
     });
@@ -203,7 +209,16 @@ function linhaWbuy(p: Qualquer): Linha {
     ? "cancelado"
     : "aguardando";
   const c = p.cliente ?? {};
-  const prods = (p.produtos ?? []).map((x: Qualquer) => ({ nome: limpo(x.produto), qtd: Number(x.qtd) || 1 }));
+  // na wBuy o tamanho (5ml, 100ml, S/C) vem separado do nome; o SKU é o "código de estoque" (só a Royal Niche preenche)
+  const prods: { nome: string; sku: string; qtd: number }[] = (p.produtos ?? []).map((x: Qualquer) => {
+    const nome = limpo(x.produto);
+    const tam = limpo(x.variacaoValor || x.cor);
+    return {
+      nome: tam && !nome.toLowerCase().includes(tam.toLowerCase()) ? `${nome} (${tam})` : nome,
+      sku: limpo(x.cod_estoque),
+      qtd: Number(x.qtd) || 1,
+    };
+  });
   const cidade = limpo(c.cidade);
   return {
     id: String(p.id),
@@ -212,8 +227,9 @@ function linhaWbuy(p: Qualquer): Linha {
     status,
     cliente: nomeProprio(limpo(c.nome)),
     local: cidade && c.uf ? `${cidade}/${c.uf}` : cidade,
-    itens: corta(prods.map((x: { nome: string; qtd: number }) => `${x.qtd}x ${x.nome}`).join(" + "), 140),
-    qtd: prods.reduce((s: number, x: { qtd: number }) => s + x.qtd, 0) || 1,
+    itens: corta(prods.map((x) => `${x.qtd}x ${x.nome}`).join(" + "), 140),
+    sku: listaSku(prods),
+    qtd: prods.reduce((s, x) => s + x.qtd, 0) || 1,
     pagto: limpo(p.pagamento?.tipo),
   };
 }
