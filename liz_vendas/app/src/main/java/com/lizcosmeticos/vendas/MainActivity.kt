@@ -182,6 +182,11 @@ class MainActivity : Activity() {
         col.addView(dentro)
         conteudo = dentro
 
+        val caixaUpd = LinearLayout(this)
+        caixaUpd.orientation = LinearLayout.VERTICAL
+        col.addView(caixaUpd)
+        procurarVersao(caixaUpd)
+
         col.addView(botao("Atualizar agora", verde, Color.WHITE) { carregar(true) })
         col.addView(botao("Testar o som da venda", laranja, Color.WHITE) { SalesService.avisarTeste(this) })
         col.addView(botao("Som e avisos do celular", Color.WHITE, verde) { abrirAjustesDoAviso() })
@@ -192,6 +197,38 @@ class MainActivity : Activity() {
         })
 
         carregar(true)
+    }
+
+    private fun procurarVersao(caixaUpd: LinearLayout) {
+        fundo.execute {
+            val nova = try {
+                Updater.procurar(this, true)
+            } catch (_: Exception) {
+                null
+            }
+            if (nova != null) {
+                tela.post {
+                    caixaUpd.removeAllViews()
+                    val b = botao("Instalar versão nova do app (" + nova.numero + ")", laranja, Color.WHITE) {}
+                    b.setOnClickListener {
+                        b.isEnabled = false
+                        b.text = "Baixando a versão nova…"
+                        fundo.execute {
+                            try {
+                                Updater.baixarEInstalar(this, nova)
+                                tela.post { b.text = "Confirme a instalação na tela" }
+                            } catch (_: Exception) {
+                                tela.post {
+                                    b.isEnabled = true
+                                    b.text = "Não baixou. Toque para tentar de novo"
+                                }
+                            }
+                        }
+                    }
+                    caixaUpd.addView(b)
+                }
+            }
+        }
     }
 
     private fun carregar(mostrarAviso: Boolean) {

@@ -25,6 +25,15 @@ class SalesService : Service() {
     private val tarefa = object : Runnable {
         override fun run() {
             try {
+                val nova = Updater.procurar(this@SalesService, false)
+                val prefs = Api.prefs(this@SalesService)
+                if (nova != null && prefs.getLong("upd_avisado", 0L) != nova.numero) {
+                    prefs.edit().putLong("upd_avisado", nova.numero).apply()
+                    Updater.avisar(this@SalesService, nova)
+                }
+            } catch (_: Exception) {
+            }
+            try {
                 conferir()
             } catch (_: Exception) {
                 // sem internet ou loja fora do ar: tenta de novo na próxima volta
