@@ -45,6 +45,8 @@ object Updater {
             con.setRequestProperty("Accept", "application/vnd.github+json")
             con.setRequestProperty("User-Agent", "JGVendas")
             if (con.responseCode != 200) {
+                // GitHub recusou (limite de consultas, por exemplo): só tenta de novo daqui a 10 min
+                prefs.edit().putLong("upd_quando", agora - MEIA_HORA + 10L * 60L * 1000L).apply()
                 return null
             }
             val arr = JSONArray(con.inputStream.bufferedReader().use { it.readText() })
