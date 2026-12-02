@@ -92,7 +92,7 @@ class SalesService : Service() {
 
     companion object {
         const val CANAL_FIXO = "liz_fixo"
-        const val CANAL_VENDA = "liz_venda_v1"
+        const val CANAL_VENDA = "liz_venda_v2"
         const val ID_FIXO = 1
         const val INTERVALO_MS = 30_000L
 
@@ -107,6 +107,9 @@ class SalesService : Service() {
             val fixo = NotificationChannel(CANAL_FIXO, "App ligado", NotificationManager.IMPORTANCE_MIN)
             fixo.setShowBadge(false)
             nm.createNotificationChannel(fixo)
+
+            // o som de um canal nao muda depois de criado: apaga o canal antigo
+            nm.deleteNotificationChannel("liz_venda_v1")
 
             val som = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + ctx.packageName + "/" + R.raw.venda)
             val venda = NotificationChannel(CANAL_VENDA, "Venda aprovada", NotificationManager.IMPORTANCE_HIGH)
