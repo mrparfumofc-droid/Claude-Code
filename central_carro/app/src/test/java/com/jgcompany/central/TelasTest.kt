@@ -96,14 +96,62 @@ open class TelasTest {
         return b
     }
 
+    /** Foto de exemplo para o tema Foto: estrada ao pôr do sol desenhada. */
+    private fun paisagem(): Bitmap {
+        val W = 1600; val H = 960
+        val b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.shader = LinearGradient(0f, 0f, 0f, H * 0.62f, intArrayOf(0xFF1B2A4A.toInt(), 0xFF6B3F69.toInt(), 0xFFF28C52.toInt(), 0xFFFFC37A.toInt()), null, Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), p)
+        p.shader = null; p.color = 0xFFFFE2A8.toInt()
+        c.drawCircle(W * 0.68f, H * 0.56f, 70f, p)
+        fun serra(base: Float, amp: Float, cor: Int, fase: Float) {
+            val path = android.graphics.Path(); path.moveTo(0f, H.toFloat())
+            var x = 0f
+            while (x <= W) { path.lineTo(x, base - amp * (0.5f + 0.5f * kotlin.math.sin(x / 140f + fase) * kotlin.math.cos(x / 310f))); x += 20f }
+            path.lineTo(W.toFloat(), H.toFloat()); path.close(); p.color = cor; c.drawPath(path, p)
+        }
+        serra(H * 0.6f, 160f, 0xFF5A3558.toInt(), 0f)
+        serra(H * 0.66f, 110f, 0xFF3A2440.toInt(), 2f)
+        p.color = 0xFF1A1220.toInt(); c.drawRect(0f, H * 0.66f, W.toFloat(), H.toFloat(), p)
+        val road = android.graphics.Path()
+        road.moveTo(W * 0.66f, H * 0.66f); road.lineTo(W * 0.70f, H * 0.66f); road.lineTo(W * 1.05f, H.toFloat()); road.lineTo(W * 0.25f, H.toFloat()); road.close()
+        p.color = 0xFF2B2430.toInt(); c.drawPath(road, p)
+        p.color = 0xFFFFD27A.toInt(); p.strokeWidth = 6f
+        var t = 0.05f
+        while (t < 1f) { val y = H * 0.66f + (H * 0.34f) * t; val x = W * 0.68f - W * 0.03f * t; c.drawLine(x, y, x - 4f * t, y + 28f * t, p); t += 0.14f }
+        return b
+    }
+
+    /** Logo de exemplo (no app, o usuário escolhe a imagem do símbolo do carro em Ajustes). */
+    private fun logoExemplo(): Bitmap {
+        val b = Bitmap.createBitmap(360, 100, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = 0xFFFFFFFF.toInt(); p.textSize = 86f; p.textAlign = Paint.Align.CENTER
+        p.typeface = Typeface.create("sans-serif", Typeface.BOLD); p.letterSpacing = 0.12f
+        c.drawText("KIA", 180f, 82f, p)
+        return b
+    }
+
     private fun emUso() {
         Speed.demo(87f, 40f)
         MediaHub.demo(true)
+        Weather.demo(27, 1)
+        Photos.demoBg = paisagem()
+        Photos.demoLogo = logoExemplo()
+        // baixa (ou lê do disco) os pedaços do mapa em volta do carro, para o mapa sair pronto na foto
+        Tiles.cacheDir = java.io.File("D:/android-tools/tmp/mapa-previa")
+        val z = 16
+        val tx = Tiles.tileX(Speed.lon, z).toInt(); val ty = Tiles.tileY(Speed.lat, z).toInt()
+        Tiles.preloadSync("osm", z, tx - 9, tx + 9, ty - 7, ty + 7)
     }
 
     private fun vazio() {
         Speed.demoReset()
         MediaHub.demoReset()
+        Photos.demoBg = null; Photos.demoLogo = null
     }
 
     private fun shot(t: Theme, estado: String) {
@@ -113,6 +161,10 @@ open class TelasTest {
         paparazzi.snapshot(t.build(host(estado == "uso")), "${t.id}_${estado}_${w}x$h")
     }
 
+    @Test fun executivo() = shot(Executivo, "uso")
+    @Test fun panorama() = shot(Panorama, "uso")
+    @Test fun widgets() = shot(Widgets, "uso")
+    @Test fun foto() = shot(Foto, "uso")
     @Test fun cockpit() = shot(Cockpit, "uso")
     @Test fun neon() = shot(Neon, "uso")
     @Test fun minimal() = shot(Minimal, "uso")
@@ -141,4 +193,10 @@ open class TelasTest {
 class TelasLargaTest : TelasTest() {
     override val w = 1920
     override val h = 720
+}
+
+/** Central de 11 polegadas (2000×1200, a mais comum nesse tamanho). */
+class TelasOnzeTest : TelasTest() {
+    override val w = 2000
+    override val h = 1200
 }

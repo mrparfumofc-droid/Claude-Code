@@ -31,10 +31,11 @@
 <header>
   <div>
     <h1>JG Central — prévia no PC</h1>
-    <div class="sub">Telas desenhadas pelo código real do app. Situação: carro a 87 km/h, música tocando, apps na barra.</div>
+    <div class="sub">Telas desenhadas pelo código real do app. Situação: carro a 87 km/h, música tocando, apps na barra. O mapa é real (OpenStreetMap).</div>
   </div>
   <div class="tabs" role="group" aria-label="Tamanho da tela">
-    <button data-tam="1024x600" aria-pressed="true">Central 1024×600</button>
+    <button data-tam="2000x1200" aria-pressed="true">Central 11" 2000×1200</button>
+    <button data-tam="1024x600" aria-pressed="false">Central 1024×600</button>
     <button data-tam="1920x720" aria-pressed="false">Central larga 1920×720</button>
   </div>
 </header>
@@ -43,6 +44,10 @@
 <script>
   const IMGS = {}; // preenchido por gerar-previa.py
   const telas = [
+    ['executivo', 'NOVO · Executivo', 'Mapa ao vivo na tela toda, velocímetro e seu logo', 'executivo_executivo_uso'],
+    ['panorama', 'NOVO · Panorama', 'Velocímetro, mapa ao vivo no meio e música', 'panorama_panorama_uso'],
+    ['widgets', 'NOVO · Widgets', 'Cartões de mapa, relógio, clima e música', 'widgets_widgets_uso'],
+    ['foto', 'NOVO · Foto', 'Sua foto de fundo com relógio grande', 'foto_foto_uso'],
     ['cockpit', 'Cockpit', 'Velocímetro esportivo, preto e vermelho', 'cockpit_cockpit_uso'],
     ['neon', 'Neon', 'Ciano e magenta com brilho', 'neon_neon_uso'],
     ['minimal', 'Minimal', 'Preto total, relógio gigante', 'minimal_minimal_uso'],
@@ -51,17 +56,17 @@
     ['hud', 'HUD', 'Velocidade gigante em verde', 'hud_hud_uso'],
     ['dia', 'Dia', 'Claro, para usar com sol', 'dia_dia_uso'],
     ['gaveta', 'Gaveta de apps', 'Todos os apps com busca', 'gaveta_gaveta'],
-    ['cockpitVazio', 'Cockpit — primeira vez', 'Antes de liberar o GPS', 'cockpit_vazio'],
-    ['cardsVazio', 'Cartões — primeira vez', 'Antes de escolher os apps', 'cards_vazio'],
+    ['cockpitVazio', 'Cockpit — primeira vez', 'Antes de liberar o GPS', 'cockpitVazio_cockpit_vazio'],
+    ['cardsVazio', 'Cartões — primeira vez', 'Antes de escolher os apps', 'cardsVazio_cards_vazio'],
   ];
   const grade = document.getElementById('grade');
   const zoom = document.getElementById('zoom');
   function mostrar(tam) {
-    const classe = tam === '1024x600' ? 'TelasTest' : 'TelasLargaTest';
+    const classe = { '1024x600': 'TelasTest', '1920x720': 'TelasLargaTest', '2000x1200': 'TelasOnzeTest' }[tam];
     grade.innerHTML = '';
     for (const [teste, nome, desc, arq] of telas) {
       const f = document.createElement('figure');
-      const src = IMGS[`${classe}_${teste}_${arq}_${tam}`] || '';
+      const src = IMGS[`${classe}_${arq}_${tam}`] || `app/src/test/snapshots/images/com.jgcompany.central_${classe}_${arq}_${tam}.png?v=${Date.now()}`;
       f.innerHTML = `<img src="${src}" alt="${nome}"><figcaption><b>${nome}</b><span>${desc}</span></figcaption>`;
       f.querySelector('img').onclick = () => { zoom.querySelector('img').src = src; zoom.showModal(); };
       grade.appendChild(f);
@@ -70,7 +75,7 @@
   }
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => mostrar(b.dataset.tam));
   zoom.onclick = () => zoom.close();
-  mostrar('1024x600');
+  mostrar('2000x1200');
 </script>
 </body>
 </html>

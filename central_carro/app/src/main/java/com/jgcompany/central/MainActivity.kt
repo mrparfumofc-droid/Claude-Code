@@ -33,6 +33,8 @@ class MainActivity : Activity(), Host {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
         Screen.prepare(this)
+        Tiles.cacheDir = java.io.File(cacheDir, "mapa")
+        Tiles.trim()
         root = FrameLayout(this)
         setContentView(root)
         // O tamanho real da área só se sabe depois do primeiro layout (barras do sistema variam por central).

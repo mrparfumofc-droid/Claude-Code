@@ -10,7 +10,7 @@ abstract class Theme(val id: String, val name: String, val desc: String) {
 }
 
 object Themes {
-    val all: List<Theme> = listOf(Cockpit, Neon, Minimal, Luxo, Cards, Hud, Dia)
+    val all: List<Theme> = listOf(Executivo, Panorama, Widgets, Foto, Cockpit, Neon, Minimal, Luxo, Cards, Hud, Dia)
     fun byId(id: String): Theme = all.firstOrNull { it.id == id } ?: Cockpit
 }
 

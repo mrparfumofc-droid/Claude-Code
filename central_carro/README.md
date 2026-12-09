@@ -4,13 +4,24 @@ Launcher Android próprio para a central do carro, com 7 interfaces gratuitas. K
 
 ## Interfaces
 
+## Novos (mapa ao vivo, clima, foto e logo)
+
+| Executivo | Panorama |
+|---|---|
+| ![](app/src/test/snapshots/images/com.jgcompany.central_TelasOnzeTest_executivo_executivo_uso_2000x1200.png) | ![](app/src/test/snapshots/images/com.jgcompany.central_TelasOnzeTest_panorama_panorama_uso_2000x1200.png) |
+| **Widgets** | **Foto** |
+| ![](app/src/test/snapshots/images/com.jgcompany.central_TelasOnzeTest_widgets_widgets_uso_2000x1200.png) | ![](app/src/test/snapshots/images/com.jgcompany.central_TelasOnzeTest_foto_foto_uso_2000x1200.png) |
+
+Mapa: OpenStreetMap (grátis, sem chave), segue o GPS e gira com o carro; ruas já vistas ficam guardadas para usar sem internet.
+Clima: Open-Meteo (grátis). Foto de fundo e logo do carro: Ajustes › Personalizar.
+
 | Cockpit | Neon | Minimal |
 |---|---|---|
-| ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_cockpit_cockpit_1024x600.png) | ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_neon_neon_1024x600.png) | ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_minimal_minimal_1024x600.png) |
+| ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_cockpit_cockpit_uso_1024x600.png) | ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_neon_neon_uso_1024x600.png) | ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_minimal_minimal_uso_1024x600.png) |
 
 | Luxo | Cartões | HUD | Dia |
 |---|---|---|---|
-| ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_luxo_luxo_1024x600.png) | ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_cards_cards_1024x600.png) | ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_hud_hud_1024x600.png) | ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_dia_dia_1024x600.png) |
+| ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_luxo_luxo_uso_1024x600.png) | ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_cards_cards_uso_1024x600.png) | ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_hud_hud_uso_1024x600.png) | ![](app/src/test/snapshots/images/com.jgcompany.central_TelasTest_dia_dia_uso_1024x600.png) |
 
 ## O que tem
 - Velocímetro e rumo pelo GPS da central (pede a permissão de localização no primeiro toque).

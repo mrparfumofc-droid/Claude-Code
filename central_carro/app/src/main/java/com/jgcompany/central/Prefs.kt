@@ -14,6 +14,9 @@ object Prefs {
     val rev: Int get() = sp.getInt("rev", 0)
     private fun bump() = sp.edit().putInt("rev", rev + 1).apply()
 
+    /** Avisa a tela inicial que algo mudou fora das preferências (foto, logo). */
+    fun touch() = bump()
+
     var theme: String
         get() = sp.getString("theme", "cockpit") ?: "cockpit"
         set(v) { sp.edit().putString("theme", v).apply(); bump() }

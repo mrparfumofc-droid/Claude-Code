@@ -60,6 +60,16 @@ class SettingsActivity : Activity() {
                 .show()
         }
 
+        section("Personalizar")
+        val temFoto = Photos.hasBg(this)
+        item("Foto de fundo", if (temFoto) "Aparece no tema Foto" else "Use uma foto sua ou do seu carro (tema Foto)",
+            if (temFoto) "Trocar" else "Escolher", iconRes = R.drawable.ic_image) { pick(REQ_FOTO) }
+        if (temFoto) item("Tirar a foto de fundo", "Volta para o fundo padrão", "Tirar") { Photos.removeBg(this); render() }
+        val temLogo = Photos.hasLogo(this)
+        item("Logo do carro", if (temLogo) "Aparece nos temas Executivo, Panorama e Foto" else "Imagem do símbolo da marca do seu carro (PNG de fundo transparente fica melhor)",
+            if (temLogo) "Trocar" else "Escolher", iconRes = R.drawable.ic_image) { pick(REQ_LOGO) }
+        if (temLogo) item("Tirar o logo", "Volta a mostrar \"JG CENTRAL\"", "Tirar") { Photos.removeLogo(this); render() }
+
         section("Atalhos (qual app cada botão abre)")
         for (s in Slot.values()) {
             val a = Apps.forSlot(this, s)
@@ -104,6 +114,35 @@ class SettingsActivity : Activity() {
             Toast.makeText(this, "Lista de apps atualizada", Toast.LENGTH_SHORT).show()
         }
         body.addView(space(), lin(MATCH, u(30)))
+    }
+
+    private fun pick(req: Int) {
+        val i = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+        try {
+            startActivityForResult(Intent.createChooser(i, if (req == REQ_LOGO) "Escolha o logo" else "Escolha a foto"), req)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Nenhum app de fotos encontrado", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    @Deprecated("Ainda é o jeito que funciona do Android 6 ao 14")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data ?: return
+        if (resultCode != RESULT_OK || (requestCode != REQ_FOTO && requestCode != REQ_LOGO)) return
+        Toast.makeText(this, "Salvando imagem…", Toast.LENGTH_SHORT).show()
+        Thread {
+            val ok = try { Photos.save(this, uri, requestCode == REQ_LOGO) } catch (_: Exception) { false }
+            runOnUiThread {
+                Toast.makeText(this, if (ok) "Pronto! Volte à tela inicial para ver" else "Não consegui abrir essa imagem", Toast.LENGTH_LONG).show()
+                render()
+            }
+        }.start()
+    }
+
+    companion object {
+        const val REQ_FOTO = 31
+        const val REQ_LOGO = 32
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

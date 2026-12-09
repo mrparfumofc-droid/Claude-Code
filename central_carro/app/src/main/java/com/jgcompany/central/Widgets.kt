@@ -107,6 +107,7 @@ class GaugeView(ctx: Context, private val st: GaugeStyle) : View(ctx) {
             val sg = SweepGradient(cx, cy, colors, pos)
             sg.setLocalMatrix(Matrix().apply { setRotate(135f, cx, cy) })
             p.shader = sg
+            p.color = 0xFF000000.toInt()   // sem isso o arco herda a transparência do trilho
             c.drawArc(oval, 135f, sweep, false, p)
             p.shader = null
         }

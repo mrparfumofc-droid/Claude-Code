@@ -29,6 +29,9 @@ object Speed : Signal() {
     var bearing = -1f; private set
     var hasFix = false; private set
     var allowed = false; private set
+    /** Última posição conhecida (o mapa usa). NaN = ainda nenhuma. */
+    var lat = Double.NaN; private set
+    var lon = Double.NaN; private set
 
     private var lm: LocationManager? = null
     private var running = false
@@ -41,6 +44,7 @@ object Speed : Signal() {
             if (kmh < 2f) kmh = 0f
             if (loc.hasBearing() && kmh > 4f) bearing = loc.bearing
             hasFix = true
+            lat = loc.latitude; lon = loc.longitude
             lastFix = SystemClock.elapsedRealtime()
             emit()
         }
@@ -72,6 +76,11 @@ object Speed : Signal() {
         val m = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         lm = m
         try {
+            // começa o mapa na última posição que o Android lembra, até o GPS responder
+            if (lat.isNaN()) {
+                val last = m.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: m.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                if (last != null) { lat = last.latitude; lon = last.longitude }
+            }
             if (m.allProviders.contains(LocationManager.GPS_PROVIDER)) {
                 m.requestLocationUpdates(LocationManager.GPS_PROVIDER, 500L, 0f, ll, Looper.getMainLooper())
                 running = true
@@ -89,12 +98,12 @@ object Speed : Signal() {
     }
 
     /** Só para a prévia no PC: finge o carro andando. */
-    fun demo(kmh: Float, bearing: Float) {
-        this.kmh = kmh; this.bearing = bearing; hasFix = true; allowed = true; emit()
+    fun demo(kmh: Float, bearing: Float, lat: Double = -23.5614, lon: Double = -46.6559) {
+        this.kmh = kmh; this.bearing = bearing; this.lat = lat; this.lon = lon; hasFix = true; allowed = true; emit()
     }
 
     fun demoReset() {
-        kmh = 0f; bearing = -1f; hasFix = false; allowed = false; emit()
+        kmh = 0f; bearing = -1f; hasFix = false; allowed = false; lat = Double.NaN; lon = Double.NaN; emit()
     }
 
     fun heading(): String {
