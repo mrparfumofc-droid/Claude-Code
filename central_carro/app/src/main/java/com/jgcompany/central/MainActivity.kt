@@ -49,6 +49,7 @@ class MainActivity : Activity(), Host {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
+        Rota.init()
         Screen.prepare(this)
         Tiles.cacheDir = java.io.File(cacheDir, "mapa")
         Tiles.trim()

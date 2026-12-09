@@ -112,6 +112,28 @@ object Prefs {
         get() = sp.getBoolean("intro", true)
         set(v) { sp.edit().putBoolean("intro", v).apply() }
 
+    private fun dest(k: String): Rota.Dest? = try {
+        sp.getString(k, null)?.split('|')?.takeIf { it.size == 3 }?.let { Rota.Dest(it[0], it[1].toDouble(), it[2].toDouble()) }
+    } catch (_: Exception) { null }
+    private fun setDest(k: String, d: Rota.Dest?) = try {
+        sp.edit().putString(k, d?.let { "${it.name.replace('|', ' ')}|${it.lat}|${it.lon}" }).apply()
+    } catch (_: Exception) {}
+
+    /** Rota em andamento (volta depois de reiniciar a central). */
+    var route: Rota.Dest?
+        get() = dest("route")
+        set(v) = setDest("route", v)
+
+    /** Endereço de "casa" para "me leva para casa". */
+    var home: Rota.Dest?
+        get() = dest("home")
+        set(v) = setDest("home", v)
+
+    /** Últimos destinos digitados ou falados (mais novo primeiro). */
+    var recent: List<String>
+        get() = (sp.getString("recent", "") ?: "").split('|').filter { it.isNotBlank() }
+        set(v) { try { sp.edit().putString("recent", v.take(6).joinToString("|") { it.replace('|', ' ') }).apply() } catch (_: Exception) {} }
+
     /** Última posição conhecida (para a previsão do tempo sem GPS). */
     var lastPos: Pair<Double, Double>?
         get() = if (sp.contains("lat")) sp.getFloat("lat", 0f).toDouble() to sp.getFloat("lon", 0f).toDouble() else null

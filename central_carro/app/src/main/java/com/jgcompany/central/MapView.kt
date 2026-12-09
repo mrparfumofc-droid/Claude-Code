@@ -117,19 +117,22 @@ class MapStyle(
 )
 
 /** Mapa que segue o GPS, girando conforme o rumo do carro (frente sempre para cima). */
+private const val ROUTE = 0xFF3D9BFF.toInt()
+
 class MapView(ctx: Context, private val st: MapStyle) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val tp = Paint(Paint.FILTER_BITMAP_FLAG).apply { if (st.dark) colorFilter = ColorMatrixColorFilter(darkMatrix()) }
     private val rect = RectF()
     private val arrow = Path()
+    private val route = Path()
     private var shownX = Double.NaN
     private var shownY = Double.NaN
     private var shownBearing = Float.NaN
     private var shownZ = 16
     private val l: () -> Unit = { invalidate() }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); Speed.listen(l); Tiles.listen(l) }
-    override fun onDetachedFromWindow() { Speed.unlisten(l); Tiles.unlisten(l); super.onDetachedFromWindow() }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); Speed.listen(l); Tiles.listen(l); Rota.listen(l) }
+    override fun onDetachedFromWindow() { Speed.unlisten(l); Tiles.unlisten(l); Rota.unlisten(l); super.onDetachedFromWindow() }
 
     private fun zoomFor(kmh: Float) = when {
         kmh > 100 -> 15
@@ -209,6 +212,7 @@ class MapView(ctx: Context, private val st: MapStyle) : View(ctx) {
         } else {
             rect.set(-w, -h, w * 2, h * 2); drawEmpty(c)
         }
+        if (hasPos) drawRoute(c, z, cx, cy, tile)
         c.restore()
 
         // o carro
@@ -229,6 +233,21 @@ class MapView(ctx: Context, private val st: MapStyle) : View(ctx) {
             c.drawPath(arrow, p)
         }
 
+        // distância e tempo que faltam, logo acima do carro
+        if (hasPos && Rota.active) {
+            val t = Rota.info()
+            if (t.isNotEmpty()) {
+                p.textSize = uf(17); p.typeface = Fonts.bold; p.textAlign = Paint.Align.CENTER
+                val tw = p.measureText(t) / 2f + uf(16)
+                val ty = cy - uf(62)
+                rect.set(cx - tw, ty - uf(17), cx + tw, ty + uf(17))
+                p.color = 0xE6101820.toInt(); c.drawRoundRect(rect, uf(17), uf(17), p)
+                p.style = Paint.Style.STROKE; p.strokeWidth = uf(1.5f); p.color = ROUTE
+                c.drawRoundRect(rect, uf(17), uf(17), p); p.style = Paint.Style.FILL
+                p.color = 0xFFFFFFFF.toInt(); c.drawText(t, cx, ty + uf(6), p)
+            }
+        }
+
         // avisos e crédito obrigatório do mapa
         p.textAlign = Paint.Align.CENTER; p.color = st.text; p.textSize = uf(17); p.typeface = Fonts.medium
         when {
@@ -241,6 +260,30 @@ class MapView(ctx: Context, private val st: MapStyle) : View(ctx) {
         c.drawText("© OpenStreetMap", w - uf(10), h - uf(8), p)
 
         if (moving) postInvalidateOnAnimation()
+    }
+
+    /** Linha da rota (azul, como nos apps de mapa) e o pino do destino. Desenhado no mapa já girado. */
+    private fun drawRoute(c: Canvas, z: Int, cx: Float, cy: Float, tile: Float) {
+        val d = Rota.dest ?: return
+        fun sx(lon: Double) = cx + ((Tiles.tileX(lon, z) - shownX) * tile).toFloat()
+        fun sy(lat: Double) = cy + ((Tiles.tileY(lat, z) - shownY) * tile).toFloat()
+        val pts = Rota.pts
+        val n = pts.size / 2
+        if (n >= 2) {
+            route.reset()
+            route.moveTo(cx, cy)
+            for (i in Rota.next until n) route.lineTo(sx(pts[i * 2 + 1]), sy(pts[i * 2]))
+            p.style = Paint.Style.STROKE; p.strokeJoin = Paint.Join.ROUND; p.strokeCap = Paint.Cap.ROUND
+            p.color = 0xFF0B3C8C.toInt(); p.strokeWidth = uf(13)
+            c.drawPath(route, p)
+            p.color = ROUTE; p.strokeWidth = uf(8.5f)
+            c.drawPath(route, p)
+            p.style = Paint.Style.FILL; p.strokeCap = Paint.Cap.BUTT
+        }
+        val x = sx(d.lon); val y = sy(d.lat)
+        p.color = 0x55E53945; c.drawCircle(x, y, uf(20), p)
+        p.color = 0xFFFFFFFF.toInt(); c.drawCircle(x, y, uf(11), p)
+        p.color = 0xFFE53945.toInt(); c.drawCircle(x, y, uf(8), p)
     }
 
     private fun drawEmpty(c: Canvas) {

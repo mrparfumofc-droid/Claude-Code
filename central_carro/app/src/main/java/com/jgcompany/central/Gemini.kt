@@ -232,7 +232,8 @@ Equalizador: bandas $eqBands, de -${Eq.rangeDb} a +${Eq.rangeDb} dB; curvas pron
             .put(fn("equalizador_pronto", "Aplica uma curva pronta do equalizador.", JSONObject().put("curva", str("curva", Eq.presets.map { it.first })), listOf("curva")))
             .put(fn("cor_do_painel", "Muda a cor de destaque da tela.", JSONObject().put("cor", str("cor", Themes.palette.map { it.first } + "original")), listOf("cor")))
             .put(fn("tema", "Troca o visual (tema) da tela inicial.", JSONObject().put("nome", str("tema", Themes.all.map { it.name })), listOf("nome")))
-            .put(fn("navegar", "Abre o Waze (ou mapa) com rota para um destino.", JSONObject().put("destino", str("endereço ou lugar")), listOf("destino")))
+            .put(fn("navegar", "Traça a rota no mapa da tela e abre o app de mapa navegando até o destino.", JSONObject().put("destino", str("endereço ou lugar")), listOf("destino")))
+            .put(fn("cancelar_rota", "Tira a rota do mapa da tela.", JSONObject(), listOf()))
             .put(fn("abrir", "Abre um app ou função da central (rádio, câmera de ré, YouTube, Spotify, ajustes do carro, painel do carro...).", JSONObject().put("nome", str("o que abrir")), listOf("nome")))
             .put(fn("ar_condicionado", "Abre a tela do ar-condicionado da central, se existir. Não liga nem muda a temperatura."))
             .put(fn("pesquisar_na_internet", "Pesquisa no Google informações atuais.", JSONObject().put("pergunta", str("o que pesquisar")), listOf("pergunta")))
@@ -274,6 +275,7 @@ Equalizador: bandas $eqBands, de -${Eq.rangeDb} a +${Eq.rangeDb} dB; curvas pron
             }
             "tema" -> Themes.all.firstOrNull { it.name.equals(a.optString("nome"), true) }?.let { Voice.run(h, Cmd.SetTheme(it.id, it.name)) } ?: "Tema não existe."
             "navegar" -> Voice.run(h, Cmd.Nav(a.optString("destino")))
+            "cancelar_rota" -> Voice.run(h, Cmd.RouteOff)
             "abrir" -> Voice.run(h, Cmd.Open(a.optString("nome")))
             "ar_condicionado" -> Voice.run(h, Cmd.Climate)
             "esquecer_conversa" -> { forget(c); "Memória apagada." }

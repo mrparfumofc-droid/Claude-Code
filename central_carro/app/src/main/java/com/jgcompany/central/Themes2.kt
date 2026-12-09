@@ -13,7 +13,7 @@ internal fun fade(o: Orientation, a: Int) = grad(intArrayOf(alpha(0xFF07090C.toI
 
 internal fun mapTap(h: Host, v: View) {
     v.setOnClickListener { h.openSlot(Slot.NAV) }
-    v.setOnLongClickListener { h.chooseSlot(Slot.NAV); true }
+    v.setOnLongClickListener { routeDialog(h.ctx, h); true }   // "Para onde?" (lá dentro também troca o app de mapa)
 }
 
 // ═══════════════════════ 8. EXECUTIVO — mapa ao vivo na tela toda, estilo painel premium ═══════════════════════

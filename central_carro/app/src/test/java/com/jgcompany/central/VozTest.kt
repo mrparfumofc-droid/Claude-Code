@@ -7,6 +7,14 @@ import org.junit.Test
 class VozTest {
     private fun p(s: String) = VoiceCmd.parse(s)
 
+    @Test fun rota() {
+        assertEquals(Cmd.Nav("Shopping Iguatemi"), p("Kia, me leva para o Shopping Iguatemi"))
+        assertEquals(Cmd.Nav("casa"), p("me leva pra casa"))
+        assertEquals(Cmd.RouteOff, p("cancela a rota"))
+        assertEquals(Cmd.RouteOff, p("parar navegação"))
+        assertEquals(Cmd.RouteOff, p("tira a rota do mapa"))
+    }
+
     @Test fun musica() {
         assertEquals(Cmd.Next, p("Próxima música"))
         assertEquals(Cmd.Next, p("pula essa"))
@@ -33,7 +41,7 @@ class VozTest {
     }
 
     @Test fun rotaEApps() {
-        assertEquals(Cmd.Nav("o Shopping Iguatemi"), p("me leva para o Shopping Iguatemi"))
+        assertEquals(Cmd.Nav("Shopping Iguatemi"), p("me leva para o Shopping Iguatemi"))
         assertEquals(Cmd.Nav("Ijuí"), p("navegar até Ijuí"))
         assertEquals(Cmd.Open("camera de re"), p("abre a câmera de ré"))
         assertEquals(Cmd.Open("youtube"), p("abrir o YouTube"))
@@ -47,7 +55,7 @@ class VozTest {
         assertEquals(Cmd.Open("radio"), p("abril rádio"))
         assertEquals(Cmd.Next, p("Kia, próxima música"))
         assertEquals(Cmd.VolUp, p("kia aumenta o volume"))
-        assertEquals(Cmd.Nav("o posto mais perto"), p("me leva para o posto mais perto"))
+        assertEquals(Cmd.Nav("posto mais perto"), p("me leva para o posto mais perto"))
         assertEquals(Cmd.Time, p("que horas são"))
         assertEquals(Cmd.PlaySearch("legiao urbana"), p("toca legião urbana"))
         assert(p("qual a previsão do tempo amanhã") is Cmd.Online)

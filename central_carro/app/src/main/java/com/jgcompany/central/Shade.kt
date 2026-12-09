@@ -128,6 +128,7 @@ class QuickShade(private val a: Context, private val h: Host, private val acc: I
         }
         val muted = try { am.isStreamMute(AudioManager.STREAM_MUSIC) } catch (_: Throwable) { false }
         val tiles = listOf(
+            Triple(R.drawable.ic_nav, if (Rota.active) "Rota ativa" else "Rota", { routeDialog(c, h) }),
             Triple(R.drawable.ic_wifi, "Wi-Fi", { open(if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIFI_SETTINGS) }),
             Triple(R.drawable.ic_bluetooth, "Bluetooth", { open(Settings.ACTION_BLUETOOTH_SETTINGS) }),
             Triple(R.drawable.ic_volume, if (muted) "Som: mudo" else "Mudo", { am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0) }),
@@ -140,7 +141,7 @@ class QuickShade(private val a: Context, private val h: Host, private val acc: I
             Triple(R.drawable.ic_tune, "Android", { open(Settings.ACTION_SETTINGS) }),
         )
         val grid = c.col()
-        tiles.chunked(5).forEach { rowT ->
+        tiles.chunked(6).forEach { rowT ->
             val r = c.row()
             rowT.forEach { (ic, t, f) ->
                 val on = (t.startsWith("Som") || t.startsWith("Modo"))

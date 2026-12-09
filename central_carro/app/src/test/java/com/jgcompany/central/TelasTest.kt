@@ -182,6 +182,19 @@ open class TelasTest {
     @Test fun hud() = shot(Hud, "uso")
     @Test fun dia() = shot(Dia, "uso")
 
+    /** Rota traçada no mapa do fundo (caminho real do OSRM, buscado na hora do teste). */
+    @Test fun rota() {
+        Anim.off = true; Prefs.init(ctx); Ui.init(w, h)
+        emUso(); Speed.demo(52f, 200f)
+        val u = "https://router.project-osrm.org/route/v1/driving/-46.6559,-23.5614;-46.6576,-23.5874?overview=full&geometries=geojson"
+        val r = org.json.JSONObject(java.net.URL(u).openStream().bufferedReader().readText()).getJSONArray("routes").getJSONObject(0)
+        val c = r.getJSONObject("geometry").getJSONArray("coordinates")
+        val pts = DoubleArray(c.length() * 2)
+        for (i in 0 until c.length()) { val p = c.getJSONArray(i); pts[i * 2] = p.getDouble(1); pts[i * 2 + 1] = p.getDouble(0) }
+        Rota.demo(Rota.Dest("Parque Ibirapuera", -23.5874, -46.6576), pts, r.getDouble("distance") / 1000.0, (r.getDouble("duration") / 60).toInt())
+        try { paparazzi.snapshot(Executivo.build(host(true)), "rota_${w}x$h") } finally { Rota.demo(null, DoubleArray(0), 0.0, 0) }
+    }
+
     @Test fun liveCockpit() = shot(LiveCockpit, "uso")
     @Test fun technology() = shot(Technology, "uso")
     @Test fun comfort() = shot(Comfort, "uso")

@@ -45,6 +45,7 @@ sealed class Cmd {
     object Drawer : Cmd()
     object ThemesList : Cmd()
     object Home : Cmd()
+    object RouteOff : Cmd()
     data class Color(val name: String, val color: Int?) : Cmd()
     data class SetTheme(val id: String, val name: String) : Cmd()
     data class EqPreset(val name: String) : Cmd()
@@ -100,12 +101,16 @@ object VoiceCmd {
         val n = norm(raw)
         if (n.isEmpty()) return null
 
+        if (has(n, "rota", "navegacao") && has(n, "cancela", "cancelar", "cancele", "para", "parar", "pare", "tira", "tirar", "apaga", "apagar", "encerra", "encerrar", "desliga", "limpa", "remove"))
+            return Cmd.RouteOff
+
         navRx.find(n)?.let { m ->
             val dest = m.groupValues[1]
             if (!has(dest, "musica", "faixa", "proxima", "anterior", "inicio", "tela inicial")) {
                 // devolve o destino como foi falado (com acentos), tirando as palavras do comando
                 val drop = n.split(" ").size - dest.split(" ").size
-                return Cmd.Nav(raw.trim().split(Regex("\\s+")).drop(drop).joinToString(" ").ifBlank { dest })
+                val falado = raw.trim().split(Regex("\\s+")).drop(drop).joinToString(" ").ifBlank { dest }
+                return Cmd.Nav(falado.replace(Regex("^(o|a|os|as)\\s+", RegexOption.IGNORE_CASE), ""))
             }
         }
 
@@ -218,7 +223,12 @@ object Voice {
             }
             is Cmd.SetTheme -> { Prefs.theme = cmd.id; "Tema ${cmd.name}." }
             is Cmd.EqPreset -> { Eq.usePreset(c, cmd.name); "Equalizador no modo ${cmd.name.lowercase(BR)}." }
-            is Cmd.Nav -> if (navigate(c, cmd.dest)) "Indo para ${cmd.dest}." else "Não achei um app de mapa."
+            is Cmd.Nav -> {
+                // traça no mapa do fundo e abre o app de mapa no mesmo ponto; se não achar o endereço, manda o texto
+                Rota.go(c, cmd.dest, abrir = true) { err -> if (err != null && Rota.dest == null) navigate(c, cmd.dest) }
+                "Traçando rota para ${cmd.dest}."
+            }
+            Cmd.RouteOff -> if (Rota.active) { Rota.cancel(); "Rota cancelada." } else "Não tem rota no mapa."
             is Cmd.Open -> open(h, cmd.what)
             is Cmd.PlaySearch -> if (playSearch(c, cmd.query)) "Procurando ${cmd.query}." else "Não achei um app de música que aceite busca por voz."
             is Cmd.Online -> "Para perguntas eu preciso da chave do Gemini em Ajustes."
