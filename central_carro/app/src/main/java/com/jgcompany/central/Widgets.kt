@@ -33,7 +33,6 @@ interface Host {
     fun openThemes()
     fun openSettings()
     fun askLocation()
-    fun askMedia()
     fun launch(a: AppInfo)
     fun dockApps(): List<AppInfo>
     fun slotApp(s: Slot): AppInfo?
@@ -57,7 +56,7 @@ class GaugeStyle(
 class GaugeView(ctx: Context, private val st: GaugeStyle) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val oval = RectF()
-    private var shown = 0f
+    private var shown = Speed.kmh.coerceIn(0f, Prefs.maxSpeed.toFloat())
     private val max get() = Prefs.maxSpeed.toFloat()
     private val l: () -> Unit = { invalidate() }
 
@@ -103,7 +102,7 @@ class GaugeView(ctx: Context, private val st: GaugeStyle) : View(ctx) {
         val sweep = 270f * shown / max
         if (sweep > 0.3f) {
             val n = st.arc.size
-            val colors = IntArray(n + 1) { if (it < n) st.arc[it] else st.arc[n - 1] }
+            val colors = IntArray(n + 1) { if (it < n) st.arc[it] else st.arc[0] }
             val pos = FloatArray(n + 1) { if (it < n) 0.75f * it / (n - 1).coerceAtLeast(1) else 1f }
             val sg = SweepGradient(cx, cy, colors, pos)
             sg.setLocalMatrix(Matrix().apply { setRotate(135f, cx, cy) })
@@ -434,19 +433,14 @@ class MediaView(private val h: Host, private val st: MediaStyle) : LinearLayout(
     }
 
     private fun tapInfo() {
-        if (!MediaHub.permission) { h.askMedia(); return }
         val pkg = MediaHub.appPkg
         if (pkg == null || !Apps.launchPkg(context, pkg)) h.openSlot(Slot.MUSIC)
     }
 
     private fun update() {
         when {
-            !MediaHub.permission -> {
-                title.text = "Música"
-                artist.text = "Toque para mostrar o nome da música"
-            }
             MediaHub.title.isNullOrBlank() -> {
-                title.text = "Nada tocando"
+                title.text = if (MediaHub.playing) "Tocando agora" else "Música"
                 artist.text = h.slotApp(Slot.MUSIC)?.let { "Toque para abrir ${it.label}" } ?: "Toque para abrir o player"
             }
             else -> {

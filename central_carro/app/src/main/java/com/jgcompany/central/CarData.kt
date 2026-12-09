@@ -2,7 +2,6 @@ package com.jgcompany.central
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -10,16 +9,10 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioManager
-import android.media.MediaMetadata
-import android.media.session.MediaController
-import android.media.session.MediaSessionManager
-import android.media.session.PlaybackState
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.Settings
-import android.service.notification.NotificationListenerService
 import android.view.KeyEvent
 
 /** Lista simples de quem quer ser avisado quando um dado muda. */
@@ -95,6 +88,15 @@ object Speed : Signal() {
         main.removeCallbacks(watchdog)
     }
 
+    /** Só para a prévia no PC: finge o carro andando. */
+    fun demo(kmh: Float, bearing: Float) {
+        this.kmh = kmh; this.bearing = bearing; hasFix = true; allowed = true; emit()
+    }
+
+    fun demoReset() {
+        kmh = 0f; bearing = -1f; hasFix = false; allowed = false; emit()
+    }
+
     fun heading(): String {
         if (bearing < 0) return "--"
         val dirs = arrayOf("N", "NE", "L", "SE", "S", "SO", "O", "NO")
@@ -102,118 +104,66 @@ object Speed : Signal() {
     }
 }
 
-/** Serviço vazio: só existe para o Android deixar a tela inicial ler o que está tocando. */
-class MediaListener : NotificationListenerService()
-
-/** Música tocando agora (qualquer app que use o controle de mídia do Android). */
+/**
+ * Música: sem "acesso às notificações" (o Play Protect bloqueia APK de fora da loja que pede isso),
+ * então não dá para ler nome/capa da faixa. O que dá: saber se tem som tocando e mandar as teclas
+ * de mídia (tocar, pausar, pular) — igual aos botões do volante.
+ */
 object MediaHub : Signal() {
     var title: String? = null; private set
     var artist: String? = null; private set
     var art: Bitmap? = null; private set
     var playing = false; private set
     var duration = 0L; private set
-    var permission = false; private set
     var appPkg: String? = null; private set
 
     private var position = 0L
-    private var posTime = 0L
-    private var speed = 1f
-    private var msm: MediaSessionManager? = null
-    private var ctrl: MediaController? = null
-    private var comp: ComponentName? = null
+    private var am: AudioManager? = null
+    private var running = false
     private val main = Handler(Looper.getMainLooper())
 
-    private val cb = object : MediaController.Callback() {
-        override fun onMetadataChanged(metadata: MediaMetadata?) = read()
-        override fun onPlaybackStateChanged(state: PlaybackState?) = read()
-        override fun onSessionDestroyed() = pick(null)
-    }
-
-    private val sessions = MediaSessionManager.OnActiveSessionsChangedListener { pick(it) }
-
-    fun notifAllowed(ctx: Context): Boolean {
-        val s = Settings.Secure.getString(ctx.contentResolver, "enabled_notification_listeners") ?: return false
-        return s.contains(ctx.packageName)
+    private val poll = object : Runnable {
+        override fun run() {
+            val now = am?.isMusicActive == true
+            if (now != playing) { playing = now; emit() }
+            if (running) main.postDelayed(this, 1500)
+        }
     }
 
     fun start(ctx: Context) {
-        val app = ctx.applicationContext
-        permission = notifAllowed(app)
-        if (!permission) { emit(); return }
-        val c = ComponentName(app, MediaListener::class.java)
-        comp = c
-        val m = app.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
-        msm = m
-        try {
-            m.addOnActiveSessionsChangedListener(sessions, c, main)
-            pick(m.getActiveSessions(c))
-        } catch (_: SecurityException) {
-            permission = false
-            emit()
-        }
+        am = ctx.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        if (!running) { running = true; main.post(poll) }
     }
 
     fun stop() {
-        try { msm?.removeOnActiveSessionsChangedListener(sessions) } catch (_: Exception) {}
-        ctrl?.unregisterCallback(cb)
-        ctrl = null
+        running = false
+        main.removeCallbacks(poll)
     }
 
-    private fun pick(list: List<MediaController>?) {
-        val l = list ?: try { comp?.let { msm?.getActiveSessions(it) } } catch (_: Exception) { null } ?: emptyList()
-        val best = l.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: l.firstOrNull()
-        if (best?.sessionToken != ctrl?.sessionToken) {
-            ctrl?.unregisterCallback(cb)
-            ctrl = best
-            best?.registerCallback(cb, main)
-        }
-        read()
+    /** Só para a prévia no PC: finge uma música tocando. */
+    fun demo(tocando: Boolean) {
+        playing = tocando; emit()
     }
 
-    private fun read() {
-        val c = ctrl
-        val m = c?.metadata
-        title = m?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: m?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
-        artist = m?.getString(MediaMetadata.METADATA_KEY_ARTIST)
-            ?: m?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
-            ?: m?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
-        art = m?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-            ?: m?.getBitmap(MediaMetadata.METADATA_KEY_ART)
-            ?: m?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-        duration = m?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-        val st = c?.playbackState
-        playing = st?.state == PlaybackState.STATE_PLAYING
-        position = st?.position ?: 0L
-        posTime = st?.lastPositionUpdateTime ?: 0L
-        speed = st?.playbackSpeed ?: 1f
-        appPkg = c?.packageName
-        emit()
+    fun demoReset() {
+        title = null; artist = null; art = null; playing = false; duration = 0L; position = 0L; emit()
     }
 
-    fun currentPos(): Long =
-        if (playing && posTime > 0) position + ((SystemClock.elapsedRealtime() - posTime) * speed).toLong() else position
+    fun currentPos(): Long = position
 
     fun playPause(ctx: Context) {
-        val c = ctrl
-        if (c != null) {
-            if (playing) c.transportControls.pause() else c.transportControls.play()
-        } else key(ctx, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        key(ctx, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        playing = !playing; emit()
+        main.postDelayed(poll, 800)
     }
 
-    fun next(ctx: Context) {
-        val c = ctrl
-        if (c != null) c.transportControls.skipToNext() else key(ctx, KeyEvent.KEYCODE_MEDIA_NEXT)
-    }
+    fun next(ctx: Context) = key(ctx, KeyEvent.KEYCODE_MEDIA_NEXT)
+    fun prev(ctx: Context) = key(ctx, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
 
-    fun prev(ctx: Context) {
-        val c = ctrl
-        if (c != null) c.transportControls.skipToPrevious() else key(ctx, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-    }
-
-    /** Sem acesso à sessão: manda a tecla de mídia como o volante do carro mandaria. */
+    /** Manda a tecla de mídia como o volante do carro mandaria: vale para o player que estiver tocando. */
     private fun key(ctx: Context, code: Int) {
-        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
-        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+        val a = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        a.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        a.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
     }
 }

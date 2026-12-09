@@ -1,6 +1,5 @@
 package com.jgcompany.central
 
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -147,9 +146,9 @@ object Apps {
 
     fun inDock(ctx: Context, app: AppInfo) = dock(ctx).any { it.key == app.key }
 
-    fun openInfo(act: Activity, app: AppInfo) {
+    fun openInfo(ctx: Context, app: AppInfo) {
         try {
-            act.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.pkg}")))
+            ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.pkg}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
         }
     }

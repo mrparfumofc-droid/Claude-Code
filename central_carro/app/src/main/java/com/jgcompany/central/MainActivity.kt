@@ -8,11 +8,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.Toast
 
 class MainActivity : Activity(), Host {
     private lateinit var root: FrameLayout
@@ -67,6 +65,7 @@ class MainActivity : Activity(), Host {
         Screen.prepare(this)
         Speed.start(this)
         MediaHub.start(this)
+        Updater.verificar(this, false)
         if (Prefs.rev != builtRev) build()
     }
 
@@ -115,7 +114,7 @@ class MainActivity : Activity(), Host {
 
     override fun openDrawer() {
         if (drawer != null) return
-        val d = AppDrawer(this, this) { closeDrawer() }
+        val d = AppDrawer(this, this, Apps.all(this)) { closeDrawer() }
         drawer = d
         d.alpha = 0f; d.translationY = uf(40)
         root.addView(d, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -143,8 +142,6 @@ class MainActivity : Activity(), Host {
         if (requestCode == 7) Speed.start(this)
     }
 
-    override fun askMedia() = Screen.openNotificationAccess(this)
-
     override fun launch(a: AppInfo) = Apps.launch(this, a)
     override fun dockApps(): List<AppInfo> = Apps.dock(this)
     override fun slotApp(s: Slot): AppInfo? = Apps.forSlot(this, s)
@@ -169,15 +166,6 @@ object Screen {
         } else {
             w.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
             w.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-        }
-    }
-
-    fun openNotificationAccess(a: Activity) {
-        Toast.makeText(a, "Ative \"JG Central\" na lista para mostrar a música tocando", Toast.LENGTH_LONG).show()
-        try {
-            a.startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
-        } catch (_: Exception) {
-            try { a.startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) {}
         }
     }
 }

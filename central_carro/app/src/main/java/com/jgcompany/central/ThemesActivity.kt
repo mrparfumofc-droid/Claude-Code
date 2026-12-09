@@ -106,7 +106,6 @@ class ThemesActivity : Activity(), Host {
     override fun openThemes() {}
     override fun openSettings() {}
     override fun askLocation() {}
-    override fun askMedia() {}
     override fun launch(a: AppInfo) {}
     override fun dockApps(): List<AppInfo> = Apps.dock(this)
     override fun slotApp(s: Slot): AppInfo? = Apps.forSlot(this, s)

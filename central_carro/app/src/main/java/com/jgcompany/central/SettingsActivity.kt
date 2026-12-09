@@ -93,15 +93,13 @@ class SettingsActivity : Activity() {
         ) {
             if (!gps) requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 7)
         }
-        val media = MediaHub.notifAllowed(this)
-        item(
-            "Música tocando (nome, artista e capa)", if (media) "Liberado" else "Bloqueado — os botões tocar/pular funcionam, mas sem o nome da música",
-            if (media) "Rever" else "Liberar", status = media,
-        ) { Screen.openNotificationAccess(this) }
 
         section("Sobre")
         val v = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "" }
-        item("JG Central", "Versão $v · apps instalados: ${Apps.all(this).size}", "Recarregar apps") {
+        item("Atualização automática", "Versão $v · procura sozinha a cada 30 min no GitHub", "Procurar agora") {
+            Updater.verificar(this, true)
+        }
+        item("Lista de apps", "${Apps.all(this).size} apps instalados", "Recarregar") {
             Apps.invalidate(); render()
             Toast.makeText(this, "Lista de apps atualizada", Toast.LENGTH_SHORT).show()
         }

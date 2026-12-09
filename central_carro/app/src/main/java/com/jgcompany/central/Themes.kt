@@ -40,7 +40,7 @@ object Cockpit : Theme("cockpit", "Cockpit", "Velocímetro esportivo, preto com 
         mid.addView(c.space(), lin(MATCH, 0, 1f))
         mid.addView(MediaView(h, MediaStyle(
             bg = round(card, 22, line, 1), title = white, sub = grey, btn = white, accent = red,
-            track = line, playBg = red, playIcon = white, titleSize = 20, pad = 14,
+            track = line, playBg = red, playIcon = white, titleSize = 20, pad = 14, art = false,
         )), lin(MATCH, u(128)))
         main.addView(mid, lin(0, MATCH, 1.3f, l = u(20), r = u(20)))
 

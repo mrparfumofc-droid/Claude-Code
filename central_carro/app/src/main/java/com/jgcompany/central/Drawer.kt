@@ -22,13 +22,18 @@ import android.widget.TextView
 
 /** Gaveta com todos os apps: busca, toque abre, toque longo dá opções. */
 @SuppressLint("ViewConstructor")
-class AppDrawer(private val act: Activity, private val h: Host, private val onClose: () -> Unit) : FrameLayout(act) {
-    private var items: List<AppInfo> = Apps.all(act)
+class AppDrawer(
+    private val act: Context,
+    private val h: Host,
+    private val source: List<AppInfo> = Apps.all(act),
+    private val onClose: () -> Unit,
+) : FrameLayout(act) {
+    private var items: List<AppInfo> = source
     private val search = EditText(act)
     private val adapter = Adapter()
 
     init {
-        setBackgroundColor(0xF20B0D10.toInt())
+        setBackgroundColor(0xFF0B0D10.toInt())
         isClickable = true
         val colm = act.col().pad(28, 18, 28, 0)
 
@@ -75,7 +80,7 @@ class AppDrawer(private val act: Activity, private val h: Host, private val onCl
     }
 
     private fun filter(q: String) {
-        val all = Apps.all(act)
+        val all = source
         items = if (q.isBlank()) all else all.filter { it.label.contains(q.trim(), ignoreCase = true) }
         adapter.notifyDataSetChanged()
     }
