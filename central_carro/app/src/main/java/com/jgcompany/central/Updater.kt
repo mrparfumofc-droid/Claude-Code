@@ -22,7 +22,7 @@ import java.net.URL
  */
 object Updater {
     private const val BASE = "https://github.com/mrparfumofc-droid/Claude-Code/releases/download/jg-central-"
-    private const val MEIA_HORA = 30L * 60L * 1000L
+    private const val INTERVALO = 5L * 60L * 1000L
     private const val ADIANTE = 6L // builds que falham não publicam: olha alguns números à frente
 
     @Volatile private var ocupado = false
@@ -55,7 +55,7 @@ object Updater {
         val sp = ctx.getSharedPreferences("central", Context.MODE_PRIVATE)
         val agora = System.currentTimeMillis()
         val atual = versaoAtual(ctx)
-        if (!forcar && agora - sp.getLong("upd_quando", 0L) < MEIA_HORA) return 0L
+        if (!forcar && agora - sp.getLong("upd_quando", 0L) < INTERVALO) return 0L
         var melhor = 0L
         for (n in (atual + 1L)..(atual + ADIANTE)) if (existe(n)) melhor = n
         sp.edit().putLong("upd_quando", agora).apply()
@@ -64,7 +64,7 @@ object Updater {
 
     /**
      * Procura versão nova em segundo plano e instala. Chamado ao voltar para a tela inicial
-     * (no máximo a cada 30 min) e pelo botão em Ajustes ([forcar] = true, mostra o resultado).
+     * (no máximo a cada 5 min) e pelo botão em Ajustes ([forcar] = true, mostra o resultado).
      */
     fun verificar(ctx: Context, forcar: Boolean) {
         if (ocupado) return
@@ -124,7 +124,12 @@ object Updater {
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) return
+        if (status == PackageInstaller.STATUS_SUCCESS) return
+        if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "erro $status"
+            Toast.makeText(context, "JG Central: não consegui instalar a atualização ($msg)", Toast.LENGTH_LONG).show()
+            return
+        }
         @Suppress("DEPRECATION")
         val confirmar = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
         confirmar.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

@@ -178,7 +178,7 @@ class SettingsActivity : Activity() {
 
         section("Sobre")
         val v = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "" }
-        item("Atualização automática", "Versão $v · procura sozinha a cada 30 min no GitHub", "Procurar agora") {
+        item("Atualização automática", "Versão $v · procura sozinha a cada 5 min no GitHub", "Procurar agora") {
             Updater.verificar(this, true)
         }
         item("Lista de apps", "${Apps.all(this).size} apps instalados", "Recarregar") {
