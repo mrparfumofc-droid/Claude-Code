@@ -46,6 +46,7 @@ object Speed : Signal() {
             hasFix = true
             lat = loc.latitude; lon = loc.longitude
             lastFix = SystemClock.elapsedRealtime()
+            Trip.onFix(lat, lon, kmh)
             emit()
         }
 

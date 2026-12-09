@@ -163,7 +163,7 @@ open class TelasTest {
         Anim.off = true
         Prefs.init(ctx)
         Ui.init(w, h)
-        if (estado == "vazio") vazio() else emUso()
+        if (estado == "vazio") vazio() else { emUso(); Trip.demo(12.4, 35); Vol.demo = 0.45f }
         paparazzi.snapshot(t.build(host(estado != "vazio")), "${t.id}_${estado}_${w}x$h")
     }
 
@@ -182,6 +182,16 @@ open class TelasTest {
     @Test fun hud() = shot(Hud, "uso")
     @Test fun dia() = shot(Dia, "uso")
 
+    @Test fun liveCockpit() = shot(LiveCockpit, "uso")
+    @Test fun technology() = shot(Technology, "uso")
+    @Test fun comfort() = shot(Comfort, "uso")
+    @Test fun track() = shot(Track, "uso")
+    @Test fun classico() = shot(Classico, "uso")
+    @Test fun nostalgia() = shot(Nostalgia, "uso")
+    @Test fun performance() = shot(Performance, "uso")
+    @Test fun azulNoturno() = shot(AzulNoturno, "uso")
+    @Test fun virtualCockpit() = shot(VirtualCockpit, "uso")
+    @Test fun grade() = shot(Grade, "uso")
     @Test fun showroom() = shot(Showroom, "uso")
     @Test fun estrada() = shot(Estrada, "uso")
     @Test fun msport() { Prefs.demoMode = 2; shot(MSport, "uso"); Prefs.demoMode = null }

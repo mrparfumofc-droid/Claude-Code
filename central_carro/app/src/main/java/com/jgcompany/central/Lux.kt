@@ -116,7 +116,7 @@ class PhotoCar(
             } catch (_: Throwable) { null }
         }
         /** Farol e milha, em fração da foto. */
-        val lights = listOf(0.25f to 0.52f, 0.23f to 0.75f)
+        val lights = listOf(0.23f to 0.42f, 0.20f to 0.64f)
     }
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -182,14 +182,15 @@ class PhotoCar(
 }
 
 /** Luz oval no chão embaixo do carro (sem escalar o canvas). */
-private val glowM = Matrix()
-private val glowR = RectF()
 internal fun floorGlow(c: Canvas, p: Paint, cx: Float, cy: Float, r: Float, color: Int, a: Int) {
-    val g = RadialGradient(cx, cy, r, intArrayOf(alpha(color, a), alpha(color, a / 4), 0), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
-    glowM.reset(); glowM.setScale(1f, 0.16f, cx, cy); g.setLocalMatrix(glowM)
-    p.shader = g
-    glowR.set(cx - r, cy - r * 0.16f, cx + r, cy + r * 0.16f)
-    c.drawOval(glowR, p)
+    // escala o canvas (e não o shader): funciona igual em qualquer aparelho
+    val cb = c.clipBounds
+    val rr = minOf(r, cx - cb.left, cb.right - cx).coerceAtLeast(1f)
+    p.color = 0xFF000000.toInt(); p.style = Paint.Style.FILL
+    p.shader = RadialGradient(cx, cy, rr, intArrayOf(alpha(color, a), alpha(color, a / 4), 0), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+    c.save(); c.scale(1f, 0.16f, cx, cy)
+    c.drawCircle(cx, cy, rr, p)
+    c.restore()
     p.shader = null
 }
 
