@@ -7,10 +7,24 @@ import android.widget.FrameLayout
 
 abstract class Theme(val id: String, val name: String, val desc: String) {
     abstract fun build(h: Host): View
+    /** Cor original do tema. */
+    open val baseAccent: Int = 0xFF6EC8FF.toInt()
+    /** Temas de luxo aceitam a cor que o usuário escolher em Ajustes (os outros têm cores fixas). */
+    open val customColor: Boolean = false
+    /** Cor de destaque em uso (também no Painel do carro). */
+    val accent: Int get() = if (customColor) Prefs.accent ?: baseAccent else baseAccent
 }
 
 object Themes {
-    val all: List<Theme> = listOf(Executivo, Panorama, Widgets, Foto, Cockpit, Neon, Minimal, Luxo, Cards, Hud, Dia)
+    val all: List<Theme> = listOf(Executivo, ExecutivoPainel, Sorento, GranTurismo, Panorama, Widgets, Foto, Cockpit, Neon, Minimal, Luxo, Cards, Hud, Dia)
+
+    /** Cores que o usuário pode escolher para os temas de luxo. */
+    val palette: List<Pair<String, Int>> = listOf(
+        "Gelo" to 0xFF6EC8FF.toInt(), "Azul" to 0xFF3D8BFF.toInt(), "Turquesa" to 0xFF2EE6D6.toInt(), "Verde" to 0xFF3DDC84.toInt(),
+        "Lima" to 0xFFB6F23A.toInt(), "Champanhe" to 0xFFD9B26F.toInt(), "Âmbar" to 0xFFFFB547.toInt(), "Laranja" to 0xFFFF7A1A.toInt(),
+        "Vermelho" to 0xFFE53945.toInt(), "Rosa" to 0xFFFF5C9A.toInt(), "Roxo" to 0xFFA77BFF.toInt(), "Lilás" to 0xFFD0B4FF.toInt(),
+        "Prata" to 0xFFC9CED6.toInt(), "Branco" to 0xFFF4F7FB.toInt(),
+    )
     fun byId(id: String): Theme = all.firstOrNull { it.id == id } ?: Cockpit
 }
 

@@ -152,11 +152,12 @@ object Photos {
     }
 }
 
-/** Logo do carro (se o usuário pôs) ou o nome em letras espaçadas. */
-fun logoView(c: Context, height: Number, color: Int, text: String = "JG CENTRAL"): android.view.View {
+/** Logo do carro: a imagem que o usuário escolheu ou, sem ela, o emblema oval da Kia em cromado. */
+@Suppress("UNUSED_PARAMETER")
+fun logoView(c: Context, height: Number, color: Int, text: String = "KIA"): android.view.View {
     val b = Photos.logo(c)
     return if (b != null) ImageView(c).apply {
         setImageBitmap(b); scaleType = ImageView.ScaleType.FIT_CENTER
         adjustViewBounds = true; minimumHeight = u(height)
-    } else c.label(text, height.toFloat() * 0.42f, color, Fonts.light, Gravity.CENTER).apply { letterSpacing = 0.35f }
+    } else EmblemView(c)
 }

@@ -167,3 +167,9 @@ fun <T : View> T.clip(): T {
 }
 
 fun String.capitalizeBr(): String = replaceFirstChar { if (it.isLowerCase()) it.titlecase(BR) else it.toString() }
+
+/** Mesma cor, mais escura ([f] < 1) ou mais clara (> 1). */
+fun shade(color: Int, f: Float): Int {
+    fun ch(x: Int) = (x * f).toInt().coerceIn(0, 255)
+    return (color and 0xFF000000.toInt()) or (ch(color shr 16 and 0xFF) shl 16) or (ch(color shr 8 and 0xFF) shl 8) or ch(color and 0xFF)
+}

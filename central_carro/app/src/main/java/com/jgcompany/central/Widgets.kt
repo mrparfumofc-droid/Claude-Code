@@ -36,6 +36,10 @@ interface Host {
     fun launch(a: AppInfo)
     fun dockApps(): List<AppInfo>
     fun slotApp(s: Slot): AppInfo?
+    /** Painel com as funções nativas da central. */
+    fun openPanel() {}
+    fun openFunc(f: Func) {}
+    fun chooseFunc(f: Func) {}
 }
 
 // ───────────────────────── Velocímetro ─────────────────────────
@@ -572,6 +576,7 @@ fun sysButtons(h: Host, into: LinearLayout, color: Int, size: Number = 42, bg: D
         setOnClickListener { f() }
         pressable(0.85f)
     }
+    into.addView(b(R.drawable.ic_dashboard, "Painel do carro") { h.openPanel() }, lin(u(size), u(size), l = u(10)))
     if (apps) into.addView(b(R.drawable.ic_apps, "Todos os apps") { h.openDrawer() }, lin(u(size), u(size), l = u(10)))
     into.addView(b(R.drawable.ic_palette, "Trocar tema") { h.openThemes() }, lin(u(size), u(size), l = u(10)))
     into.addView(b(R.drawable.ic_tune, "Ajustes") { h.openSettings() }, lin(u(size), u(size), l = u(10)))

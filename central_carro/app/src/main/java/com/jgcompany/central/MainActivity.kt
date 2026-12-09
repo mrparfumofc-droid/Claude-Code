@@ -15,6 +15,7 @@ import android.widget.FrameLayout
 class MainActivity : Activity(), Host {
     private lateinit var root: FrameLayout
     private var drawer: AppDrawer? = null
+    private var panel: CarPanel? = null
     private var builtRev = -1
     private var builtK = 0f
     private var lastW = 0
@@ -67,6 +68,7 @@ class MainActivity : Activity(), Host {
         Screen.prepare(this)
         Speed.start(this)
         MediaHub.start(this)
+        Eq.apply(this)
         Updater.verificar(this, false)
         if (Prefs.rev != builtRev) build()
     }
@@ -81,11 +83,13 @@ class MainActivity : Activity(), Host {
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         closeDrawer()
+        closePanel()
     }
 
     @Deprecated("Ainda é o jeito que funciona do Android 6 ao 14")
     override fun onBackPressed() {
         if (drawer != null) closeDrawer()
+        if (panel != null) closePanel()
     }
 
     private fun build() {
@@ -93,10 +97,12 @@ class MainActivity : Activity(), Host {
         builtK = Ui.k
         builtRev = Prefs.rev
         val wasOpen = drawer != null
+        val panelOpen = panel != null
         root.removeAllViews()
-        drawer = null
+        drawer = null; panel = null
         root.addView(Themes.byId(Prefs.theme).build(this), FrameLayout.LayoutParams(MATCH, MATCH))
         if (wasOpen) openDrawer()
+        if (panelOpen) openPanel()
     }
 
     // ───────── Host ─────────
@@ -129,6 +135,30 @@ class MainActivity : Activity(), Host {
         d.hideKeyboard()
         d.animate().alpha(0f).translationY(uf(30)).setDuration(140).withEndAction { root.removeView(d) }.start()
         if (Prefs.rev != builtRev) root.postDelayed({ build() }, 160)
+    }
+
+    override fun openPanel() {
+        if (panel != null) return
+        val p = CarPanel(this, Themes.byId(Prefs.theme).accent) { closePanel() }   // a cor segue o tema
+        panel = p
+        p.alpha = 0f; p.scaleX = 0.97f; p.scaleY = 0.97f
+        root.addView(p, FrameLayout.LayoutParams(MATCH, MATCH))
+        p.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start()
+    }
+
+    private fun closePanel() {
+        val p = panel ?: return
+        panel = null
+        p.animate().alpha(0f).setDuration(140).withEndAction { root.removeView(p) }.start()
+    }
+
+    override fun openFunc(f: Func) {
+        if (f == Func.EQ && Prefs.fn(f) == null) { startActivity(Intent(this, EqActivity::class.java)); return }
+        if (!Functions.open(this, f)) chooseFunc(f)
+    }
+
+    override fun chooseFunc(f: Func) {
+        chooseApp(this, "App para ${f.title}") { Prefs.setFn(f, it.key); build() }
     }
 
     override fun openThemes() = startActivity(Intent(this, ThemesActivity::class.java))

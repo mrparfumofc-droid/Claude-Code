@@ -7,20 +7,21 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 
 /** Vidro escuro: cartões que flutuam por cima do mapa ou da foto. */
-private fun glass(radius: Number = 24, alpha: Int = 0xB8) = round(alpha(0xFF0C0F14.toInt(), alpha), radius, 0x26FFFFFF, 1)
+internal fun glass(radius: Number = 24, alpha: Int = 0xB8) = round(alpha(0xFF0C0F14.toInt(), alpha), radius, 0x26FFFFFF, 1)
 
-private fun fade(o: Orientation, a: Int) = grad(intArrayOf(alpha(0xFF07090C.toInt(), a), alpha(0xFF07090C.toInt(), a / 2), 0x0007090C), orient = o)
+internal fun fade(o: Orientation, a: Int) = grad(intArrayOf(alpha(0xFF07090C.toInt(), a), alpha(0xFF07090C.toInt(), a / 2), 0x0007090C), orient = o)
 
-private fun mapTap(h: Host, v: View) {
+internal fun mapTap(h: Host, v: View) {
     v.setOnClickListener { h.openSlot(Slot.NAV) }
     v.setOnLongClickListener { h.chooseSlot(Slot.NAV); true }
 }
 
 // ═══════════════════════ 8. EXECUTIVO — mapa ao vivo na tela toda, estilo painel premium ═══════════════════════
 object Executivo : Theme("executivo", "Executivo", "Mapa ao vivo na tela toda, velocímetro e seu logo") {
+    override val customColor = true
     override fun build(h: Host): View {
         val c = h.ctx
-        val ice = 0xFF6EC8FF.toInt(); val blue = 0xFF2F80ED.toInt(); val white = 0xFFF4F7FB.toInt()
+        val ice = accent; val blue = shade(accent, 0.62f); val white = 0xFFF4F7FB.toInt()
         val grey = 0xFF9AA4B2.toInt()
 
         val root = FrameLayout(c).bg(round(0xFF0B0D10.toInt(), 0))
@@ -75,10 +76,12 @@ object Executivo : Theme("executivo", "Executivo", "Mapa ao vivo na tela toda, v
 
 // ═══════════════════════ 9. PANORAMA — três painéis com o mapa no meio ═══════════════════════
 object Panorama : Theme("panorama", "Panorama", "Velocímetro, mapa ao vivo no meio e música") {
+    override val baseAccent = 0xFFFFB547.toInt()
+    override val customColor = true
     override fun build(h: Host): View {
         val c = h.ctx
         val bg = 0xFF0D0E11.toInt(); val card = 0xFF17191E.toInt(); val line = 0xFF24272D.toInt()
-        val amber = 0xFFFFB547.toInt(); val orange = 0xFFFF7A1A.toInt(); val white = 0xFFF3F4F6.toInt()
+        val amber = accent; val orange = shade(accent, 0.75f); val white = 0xFFF3F4F6.toInt()
         val grey = 0xFF9CA3AF.toInt()
 
         val root = c.col().bg(round(bg, 0)).pad(18, 16, 18, 14)

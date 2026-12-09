@@ -60,6 +60,12 @@ class SettingsActivity : Activity() {
                 .show()
         }
 
+        section("Cor dos temas de luxo")
+        colorRow()
+        item("Equalizador", "Graves, agudos e curvas prontas para o som de todos os apps", "Abrir", iconRes = R.drawable.ic_eq) {
+            startActivity(Intent(this, EqActivity::class.java))
+        }
+
         section("Personalizar")
         val temFoto = Photos.hasBg(this)
         item("Foto de fundo", if (temFoto) "Aparece no tema Foto" else "Use uma foto sua ou do seu carro (tema Foto)",
@@ -68,7 +74,7 @@ class SettingsActivity : Activity() {
         val temLogo = Photos.hasLogo(this)
         item("Logo do carro", if (temLogo) "Aparece nos temas Executivo, Panorama e Foto" else "Imagem do símbolo da marca do seu carro (PNG de fundo transparente fica melhor)",
             if (temLogo) "Trocar" else "Escolher", iconRes = R.drawable.ic_image) { pick(REQ_LOGO) }
-        if (temLogo) item("Tirar o logo", "Volta a mostrar \"JG CENTRAL\"", "Tirar") { Photos.removeLogo(this); render() }
+        if (temLogo) item("Tirar o logo", "Volta ao emblema da Kia", "Tirar") { Photos.removeLogo(this); render() }
 
         section("Atalhos (qual app cada botão abre)")
         for (s in Slot.values()) {
@@ -161,6 +167,30 @@ class SettingsActivity : Activity() {
             } catch (_: Exception) {
             }
         }
+    }
+
+    /** As 14 cores: tocar troca a cor de Executivo, Painel, Sorento, Gran Turismo e Panorama. */
+    private fun colorRow() {
+        val cur = Prefs.accent
+        val wrap = col()
+        Themes.palette.chunked(7).forEach { line ->
+            val r = row()
+            line.forEach { (name, color) ->
+                val sel = cur == color
+                val cell = col(Gravity.CENTER_HORIZONTAL)
+                val dot = View(this).bg(round(color, 999, if (sel) 0xFFFFFFFF.toInt() else 0x33FFFFFF, if (sel) 3 else 1))
+                cell.addView(dot, lin(u(46), u(46)))
+                cell.addView(label(name, 13, if (sel) 0xFFFFFFFF.toInt() else 0xFF9AA4B2.toInt(), Fonts.regular, Gravity.CENTER), lin(MATCH, WRAP, t = u(6)))
+                cell.onTap { Prefs.accent = color; render() }.pressable()
+                r.addView(cell, lin(0, WRAP, 1f))
+            }
+            wrap.addView(r, lin(MATCH, WRAP, t = u(8)))
+        }
+        val reset = label(if (cur == null) "Usando a cor original de cada tema" else "Voltar à cor original de cada tema", 14,
+            if (cur == null) 0xFF9AA4B2.toInt() else accent, Fonts.medium)
+        if (cur != null) reset.onTap { Prefs.accent = null; render() }
+        wrap.addView(reset, lin(MATCH, WRAP, t = u(12)))
+        body.addView(wrap.bg(round(0xFF15181E.toInt(), 18)).pad(16, 12), lin(MATCH, WRAP))
     }
 
     private fun section(t: String) {

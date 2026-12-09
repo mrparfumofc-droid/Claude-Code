@@ -61,6 +61,9 @@ open class TelasTest {
             Triple("Configurações", 0xFF607D8B, "C"), Triple("Galeria", 0xFFAB47BC, "G"), Triple("Netflix", 0xFFB71C1C, "N"),
             Triple("Deezer", 0xFF7E57C2, "D"), Triple("Câmera de ré", 0xFF455A64, "C"), Triple("Arquivos", 0xFF8D6E63, "A"),
             Triple("Uber Driver", 0xFF212121, "U"), Triple("99", 0xFFFFCA28, "9"), Triple("Calculadora", 0xFF546E7A, "C"),
+            Triple("Equalizador", 0xFF5E35B1, "E"), Triple("Ajustes do carro", 0xFF37474F, "A"), Triple("DVR", 0xFF263238, "D"),
+            Triple("ZLink", 0xFF0277BD, "Z"), Triple("Música", 0xFFD81B60, "M"), Triple("Vídeo", 0xFF6D4C41, "V"),
+            Triple("Ar-condicionado", 0xFF00838F, "A"), Triple("Teclas do volante", 0xFF424242, "T"),
         ).mapIndexed { i, (n, c, l) -> AppInfo(n, "pkg$i", "cls", fakeIcon(c, l)) }
     }
 
@@ -140,7 +143,9 @@ open class TelasTest {
         MediaHub.demo(true)
         Weather.demo(27, 1)
         Photos.demoBg = paisagem()
-        Photos.demoLogo = logoExemplo()
+        Photos.demoLogo = null   // sem logo escolhido: aparece o emblema da Kia desenhado pelo app
+        Functions.demoApps = apps
+        Prefs.demoAccent = null
         // baixa (ou lê do disco) os pedaços do mapa em volta do carro, para o mapa sair pronto na foto
         Tiles.cacheDir = java.io.File("D:/android-tools/tmp/mapa-previa")
         val z = 16
@@ -162,6 +167,9 @@ open class TelasTest {
     }
 
     @Test fun executivo() = shot(Executivo, "uso")
+    @Test fun executivoPainel() = shot(ExecutivoPainel, "uso")
+    @Test fun sorento() = shot(Sorento, "uso")
+    @Test fun gt() = shot(GranTurismo, "uso")
     @Test fun panorama() = shot(Panorama, "uso")
     @Test fun widgets() = shot(Widgets, "uso")
     @Test fun foto() = shot(Foto, "uso")
@@ -175,6 +183,30 @@ open class TelasTest {
 
     @Test fun cockpitVazio() = shot(Cockpit, "vazio")
     @Test fun cardsVazio() = shot(Cards, "vazio")
+
+    /** Executivo com outra cor escolhida em Ajustes. */
+    @Test fun executivoVerde() {
+        Prefs.init(ctx); Ui.init(w, h); emUso()
+        Prefs.demoAccent = 0xFF3DDC84.toInt()
+        paparazzi.snapshot(Executivo.build(host(true)), "executivo_verde_${w}x$h")
+        Prefs.demoAccent = null
+    }
+
+    /** Painel do carro: as funções da central com o visual do launcher. */
+    @Test fun painel() {
+        Prefs.init(ctx); Ui.init(w, h); emUso()
+        val hh = host(true)
+        val root = FrameLayout(ctx)
+        root.addView(Executivo.build(hh))
+        root.addView(CarPanel(hh, Executivo.accent) {})
+        paparazzi.snapshot(root, "painel_${w}x$h")
+    }
+
+    @Test fun equalizador() {
+        Prefs.init(ctx); Ui.init(w, h); emUso()
+        Eq.demo = true
+        paparazzi.snapshot(eqScreen(ctx, Executivo.accent, {}, {}) {}, "eq_${w}x$h")
+    }
 
     /** Gaveta de apps aberta por cima do tema. */
     @Test fun gaveta() {

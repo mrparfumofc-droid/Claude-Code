@@ -34,8 +34,8 @@
     <div class="sub">Telas desenhadas pelo código real do app. Situação: carro a 87 km/h, música tocando, apps na barra. O mapa é real (OpenStreetMap).</div>
   </div>
   <div class="tabs" role="group" aria-label="Tamanho da tela">
-    <button data-tam="2000x1200" aria-pressed="true">Central 11" 2000×1200</button>
-    <button data-tam="1024x600" aria-pressed="false">Central 1024×600</button>
+    <button data-tam="1024x600" aria-pressed="true">Sua central TS18 1024×600</button>
+    <button data-tam="2000x1200" aria-pressed="false">Tela 2000×1200</button>
     <button data-tam="1920x720" aria-pressed="false">Central larga 1920×720</button>
   </div>
 </header>
@@ -44,10 +44,16 @@
 <script>
   const IMGS = {}; // preenchido por gerar-previa.py
   const telas = [
-    ['executivo', 'NOVO · Executivo', 'Mapa ao vivo na tela toda, velocímetro e seu logo', 'executivo_executivo_uso'],
-    ['panorama', 'NOVO · Panorama', 'Velocímetro, mapa ao vivo no meio e música', 'panorama_panorama_uso'],
-    ['widgets', 'NOVO · Widgets', 'Cartões de mapa, relógio, clima e música', 'widgets_widgets_uso'],
-    ['foto', 'NOVO · Foto', 'Sua foto de fundo com relógio grande', 'foto_foto_uso'],
+    ['executivo', 'Executivo', 'Mapa ao vivo na tela toda, velocímetro e emblema', 'executivo_executivo_uso'],
+    ['executivoPainel', 'NOVO · Executivo Painel', 'Mapa ao vivo com as funções da central à mão', 'executivoPainel_executivo_painel_uso'],
+    ['sorento', 'NOVO · Sorento', 'Seu Sorento em destaque, emblema Kia e mapa', 'sorento_sorento_uso'],
+    ['gt', 'NOVO · Gran Turismo', 'Dois mostradores champanhe com o mapa no meio', 'gt_gt_uso'],
+    ['painel', 'NOVO · Painel do carro', 'Funções da central (rádio, câmera, ar, EQ…) com o visual do launcher', 'painel_painel'],
+    ['equalizador', 'NOVO · Equalizador', 'Curvas prontas, bandas e reforço de graves', 'equalizador_eq'],
+    ['executivoVerde', 'NOVO · Cor à sua escolha', 'Executivo com a cor Verde (14 cores em Ajustes)', 'executivoVerde_executivo_verde'],
+    ['panorama', 'Panorama', 'Velocímetro, mapa ao vivo no meio e música', 'panorama_panorama_uso'],
+    ['widgets', 'Widgets', 'Cartões de mapa, relógio, clima e música', 'widgets_widgets_uso'],
+    ['foto', 'Foto', 'Sua foto de fundo com relógio grande', 'foto_foto_uso'],
     ['cockpit', 'Cockpit', 'Velocímetro esportivo, preto e vermelho', 'cockpit_cockpit_uso'],
     ['neon', 'Neon', 'Ciano e magenta com brilho', 'neon_neon_uso'],
     ['minimal', 'Minimal', 'Preto total, relógio gigante', 'minimal_minimal_uso'],
@@ -75,7 +81,7 @@
   }
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => mostrar(b.dataset.tam));
   zoom.onclick = () => zoom.close();
-  mostrar('2000x1200');
+  mostrar('1024x600');
 </script>
 </body>
 </html>

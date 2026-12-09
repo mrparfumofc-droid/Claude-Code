@@ -18,7 +18,7 @@ object Prefs {
     fun touch() = bump()
 
     var theme: String
-        get() = sp.getString("theme", "cockpit") ?: "cockpit"
+        get() = sp.getString("theme", "executivo") ?: "executivo"
         set(v) { sp.edit().putString("theme", v).apply(); bump() }
 
     var h24: Boolean
@@ -40,6 +40,19 @@ object Prefs {
         set(v) { sp.edit().putString("dock", v.joinToString("|")).putBoolean("dock_set", true).apply(); bump() }
 
     val dockCustom: Boolean get() = sp.getBoolean("dock_set", false)
+
+    /** Só para a prévia no PC (lá as preferências não gravam). */
+    var demoAccent: Int? = null
+
+    /** Cor de destaque escolhida (null = a original de cada tema). */
+    var accent: Int?
+        get() = demoAccent ?: if (sp.contains("accent")) sp.getInt("accent", 0) else null
+        set(v) { sp.edit().apply { if (v == null) remove("accent") else putInt("accent", v) }.apply(); bump() }
+
+    fun fn(f: Func): String? = sp.getString(f.prefKey, null)
+    fun setFn(f: Func, key: String?) {
+        sp.edit().putString(f.prefKey, key).apply(); bump()
+    }
 
     fun slot(s: Slot): String? = sp.getString("slot_${s.name}", null)
     fun setSlot(s: Slot, key: String?) {
