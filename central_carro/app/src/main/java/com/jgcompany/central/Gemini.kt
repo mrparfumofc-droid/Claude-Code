@@ -61,12 +61,29 @@ object Gemini {
         }.start()
     }
 
-    private fun errorText(e: Exception): String = when {
-        e is java.net.UnknownHostException || e is java.net.ConnectException || e is java.net.SocketTimeoutException ->
-            "Estou sem internet agora. Os comandos do carro continuam funcionando."
-        (e.message ?: "").startsWith("HTTP 400") || (e.message ?: "").startsWith("HTTP 403") ->
-            "A chave do Gemini não foi aceita. Confira em Ajustes."
-        else -> "Não consegui responder agora. Tente de novo."
+    private fun errorText(e: Exception): String {
+        val m = e.message ?: e.javaClass.simpleName
+        return when {
+            e is java.net.UnknownHostException || e is java.net.ConnectException || e is java.net.NoRouteToHostException ->
+                "Estou sem internet agora. Os comandos do carro continuam funcionando."
+            e is java.net.SocketTimeoutException -> "O Google demorou demais para responder. Tente de novo."
+            e is javax.net.ssl.SSLException -> "A conexão segura falhou. Confira se a data e a hora da central estão certas."
+            m.startsWith("HTTP 400") || m.startsWith("HTTP 401") || m.startsWith("HTTP 403") -> "A chave do Gemini não foi aceita. Confira em Ajustes."
+            m.startsWith("HTTP 429") -> "A cota grátis do Gemini acabou por agora. Tente daqui a pouco."
+            else -> "Não consegui responder agora ($m). Tente de novo."
+        }
+    }
+
+    /** Testa a chave salva (botão em Ajustes). */
+    fun test(done: (String) -> Unit) {
+        Thread {
+            val r = try {
+                val req = JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user")
+                    .put("parts", JSONArray().put(JSONObject().put("text", "Responda só: ok")))))
+                call(req); "Gemini funcionando. Pode perguntar."
+            } catch (e: Exception) { errorText(e) }
+            main.post { done(r) }
+        }.start()
     }
 
     private fun converse(h: Host, text: String): Reply {
@@ -163,7 +180,7 @@ object Gemini {
         val eqBands = Eq.freqs.joinToString(", ") { if (it >= 1000) "${it / 1000.0} kHz" else "$it Hz" }
         return """
 Você é a Kia, assistente de voz da central multimídia JG Central, num Kia Sorento 2016 V6 (central TS18 Android 12, tela de 10" 1024x600).
-O motorista fala com você pelo microfone enquanto dirige. Responda em português do Brasil, como fala, em 1 a 3 frases curtas.
+O motorista fala com você pelo microfone enquanto dirige; o texto vem do reconhecimento de voz e pode ter palavras trocadas, entenda pelo sentido. Responda em português do Brasil, como fala, em 1 a 3 frases curtas.
 Nada de markdown, listas, emojis ou links: o texto vira voz. Números e unidades por extenso quando ajudar a fala.
 Quando o pedido for uma ação no carro, use a ferramenta certa e confirme em poucas palavras o que fez.
 Para fatos atuais (preços, notícias, clima, trânsito, horários, resultados), use pesquisar_na_internet antes de responder.

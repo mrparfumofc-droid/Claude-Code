@@ -83,7 +83,15 @@ object VoiceCmd {
     private val openRx = Regex("^(?:abre|abrir|abra|abri|liga|ligar|entra|entrar|mostra|mostrar|vai|ir|coloca|bota)(?: no| na| o| a| os| as| para o| para a| pro| pra| para)? (.+)$")
     private val playRx = Regex("^(?:toca|tocar|toque|coloca|bota|quero ouvir|poe|solta)(?: a| o| uma| um| as| os| no| na)? (.+)$")
 
-    fun parse(raw: String): Cmd? {
+    /** Erros comuns do reconhecimento offline e o "Kia" dito no começo. */
+    fun fix(raw: String): String = raw.trim()
+        .replace(Regex("""^(ei |hey |oi )?kia[,.!]?\s*""", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("""\ba baixa\b""", RegexOption.IGNORE_CASE), "abaixa")
+        .replace(Regex("""^abril\b""", RegexOption.IGNORE_CASE), "abre")
+        .replace(Regex("""^a bre\b""", RegexOption.IGNORE_CASE), "abre")
+
+    fun parse(text: String): Cmd? {
+        val raw = fix(text)
         val n = norm(raw)
         if (n.isEmpty()) return null
 
@@ -182,8 +190,8 @@ object Voice {
             is Cmd.EqPreset -> { Eq.usePreset(c, cmd.name); "Equalizador no modo ${cmd.name.lowercase(BR)}." }
             is Cmd.Nav -> if (navigate(c, cmd.dest)) "Indo para ${cmd.dest}." else "Não achei um app de mapa."
             is Cmd.Open -> open(h, cmd.what)
-            is Cmd.PlaySearch -> if (playSearch(c, cmd.query)) "Procurando ${cmd.query}." else Online.ask(c, "Tocar ${cmd.query}")
-            is Cmd.Online -> Online.ask(c, cmd.text)
+            is Cmd.PlaySearch -> if (playSearch(c, cmd.query)) "Procurando ${cmd.query}." else "Não achei um app de música que aceite busca por voz."
+            is Cmd.Online -> "Para perguntas eu preciso da chave do Gemini em Ajustes."
         }
     }
 
@@ -235,21 +243,6 @@ object Voice {
     }
 }
 
-/**
- * Modo online: perguntas, pesquisas e tarefas. Por enquanto entrega a pergunta ao app do Claude,
- * se estiver instalado na central (incluído no plano dele). Sem ele, avisa.
- */
-object Online {
-    const val CLAUDE_PKG = "com.anthropic.claude"
-
-    fun ask(c: Context, text: String): String {
-        val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-            .setPackage(CLAUDE_PKG).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return try { c.startActivity(i); "Mandei para o Claude." }
-        catch (_: Exception) { "Isso precisa do modo online, que ainda não está ligado." }
-    }
-}
-
 /** Respostas faladas, com a voz em português da central. */
 object Fala {
     private var tts: TextToSpeech? = null
@@ -295,10 +288,10 @@ object Fala {
 }
 
 /** Ouve uma frase pelo reconhecedor de voz da central (Google) e devolve o texto. */
-class Ouvido(private val c: Context, private val ui: VoiceOverlay, private val done: (String?) -> Unit) {
+class Ouvido(private val c: Context, private val ui: VoiceOverlay, private val done: (String?) -> Unit) : Ear {
     private var sr: SpeechRecognizer? = null
 
-    fun start() {
+    override fun start() {
         val r = SpeechRecognizer.createSpeechRecognizer(c)
         sr = r
         r.setRecognitionListener(object : RecognitionListener {
@@ -323,7 +316,7 @@ class Ouvido(private val c: Context, private val ui: VoiceOverlay, private val d
         done(text)
     }
 
-    fun stop() {
+    override fun stop() {
         sr?.let { try { it.cancel(); it.destroy() } catch (_: Exception) {} }
         sr = null
     }
@@ -372,25 +365,39 @@ class MicOrb(ctx: Context, private val accent: Int) : View(ctx) {
 
 /** Tela do assistente, por cima do tema: microfone, o que foi ouvido e a resposta. */
 @SuppressLint("ViewConstructor")
-class VoiceOverlay(ctx: Context, accent: Int, onClose: () -> Unit) : FrameLayout(ctx) {
+class VoiceOverlay(ctx: Context, accent: Int, compact: Boolean = false, onClose: () -> Unit) : FrameLayout(ctx) {
     private val orb = MicOrb(ctx, accent)
     private val status: TextView = ctx.label("Ouvindo…", 15, 0x99FFFFFF.toInt(), Fonts.medium, Gravity.CENTER)
-    private val said: TextView = ctx.label("", 28, 0xFFFFFFFF.toInt(), Fonts.light, Gravity.CENTER).apply { maxLines = 2 }
-    private val reply: TextView = ctx.label("", 19, accent, Fonts.medium, Gravity.CENTER).apply { maxLines = 3 }
+    private val said: TextView = ctx.label("", if (compact) 22 else 28, 0xFFFFFFFF.toInt(), Fonts.light, Gravity.CENTER).apply { maxLines = 2 }
+    private val reply: TextView = ctx.label("", if (compact) 17 else 19, accent, Fonts.medium, Gravity.CENTER).apply { maxLines = 3 }
 
     init {
-        setBackgroundColor(0xC8000000.toInt())
-        isClickable = true
-        setOnClickListener { onClose() }
-        val card = ctx.col(Gravity.CENTER_HORIZONTAL).bg(glass(28, 0xE6)).pad(36, 30)
-        card.isClickable = true
-        card.addView(orb, lin(u(150), u(150), b = u(10)))
-        card.addView(status, lin(MATCH, WRAP, b = u(14)))
-        card.addView(said, lin(MATCH, WRAP, b = u(12)))
-        card.addView(reply, lin(MATCH, WRAP, b = u(18)))
-        card.addView(ctx.label("“próxima música”  ·  “cor vermelha”  ·  “me leva para casa”  ·  “abre o rádio”",
-            13, 0x66FFFFFF, Fonts.regular, Gravity.CENTER), lin(MATCH, WRAP))
-        addView(card, fr(u(640), WRAP, Gravity.CENTER))
+        if (compact) {
+            // por cima de outro app (Waze, música): só o cartão, embaixo; toque nele fecha
+            val card = ctx.row(Gravity.CENTER_VERTICAL).bg(glass(28, 0xF0)).pad(18, 14)
+            card.addView(orb, lin(u(92), u(92)))
+            val t = ctx.col()
+            status.gravity = Gravity.START; said.gravity = Gravity.START; reply.gravity = Gravity.START
+            t.addView(status, lin(MATCH, WRAP))
+            t.addView(said, lin(MATCH, WRAP, t = u(2)))
+            t.addView(reply, lin(MATCH, WRAP, t = u(4)))
+            card.addView(t, lin(0, WRAP, 1f, l = u(16)))
+            card.setOnClickListener { onClose() }
+            addView(card, fr(MATCH, WRAP))
+        } else {
+            setBackgroundColor(0xC8000000.toInt())
+            isClickable = true
+            setOnClickListener { onClose() }
+            val card = ctx.col(Gravity.CENTER_HORIZONTAL).bg(glass(28, 0xE6)).pad(36, 30)
+            card.isClickable = true
+            card.addView(orb, lin(u(150), u(150), b = u(10)))
+            card.addView(status, lin(MATCH, WRAP, b = u(14)))
+            card.addView(said, lin(MATCH, WRAP, b = u(12)))
+            card.addView(reply, lin(MATCH, WRAP, b = u(18)))
+            card.addView(ctx.label("Diga “Kia” a qualquer hora  ·  “próxima música”  ·  “me leva para casa”  ·  “tchau” encerra",
+                13, 0x66FFFFFF, Fonts.regular, Gravity.CENTER), lin(MATCH, WRAP))
+            addView(card, fr(u(640), WRAP, Gravity.CENTER))
+        }
     }
 
     fun listening() { orb.active = true; status.text = "Ouvindo…" }

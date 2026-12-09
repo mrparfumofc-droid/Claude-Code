@@ -71,7 +71,13 @@ class AppDrawer(
             stretchMode = GridView.STRETCH_COLUMN_WIDTH
             this.adapter = this@AppDrawer.adapter
             selector = round(0x22FFFFFF, 18)
-            setOnItemClickListener { _, _, pos, _ -> h.launch(items[pos]); onClose() }
+            setOnItemClickListener { _, v, pos, _ -> Apps.launch(act, items[pos], v); onClose() }
+            layoutAnimation = android.view.animation.LayoutAnimationController(android.view.animation.AnimationSet(true).apply {
+                addAnimation(android.view.animation.AlphaAnimation(0f, 1f))
+                addAnimation(android.view.animation.TranslateAnimation(0f, 0f, uf(24), 0f))
+                duration = 220
+                interpolator = android.view.animation.DecelerateInterpolator()
+            }, 0.06f)
             setOnItemLongClickListener { _, _, pos, _ -> options(items[pos]); true }
             setPadding(0, u(6), 0, u(20)); clipToPadding = false
         }

@@ -39,11 +39,31 @@ const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 val BR: Locale = Locale("pt", "BR")
 
 object Fonts {
-    val thin: Typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
-    val light: Typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-    val regular: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-    val medium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    val bold: Typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    /** Fontes escolhíveis em Ajustes (arquivos em assets/fonts, licença OFL — as mesmas do GDM Launcher). */
+    val families = listOf("padrao" to "Padrão do Android", "exo2" to "Exo 2", "rajdhani" to "Rajdhani", "montserrat" to "Montserrat", "outfit" to "Outfit")
+    private val files = mapOf("exo2" to "Exo2", "rajdhani" to "Rajdhani", "montserrat" to "Montserrat", "outfit" to "Outfit")
+    var assets: android.content.res.AssetManager? = null
+    /** Família em uso (vem de Prefs.font). */
+    var family = "padrao"
+    private val cache = HashMap<String, Typeface>()
+
+    private fun pick(w: Int, sys: Typeface): Typeface {
+        val f = files[family] ?: return sys
+        val am = assets ?: return sys
+        return cache.getOrPut("$f-$w") { try { Typeface.createFromAsset(am, "fonts/$f-$w.ttf") } catch (_: Exception) { sys } }
+    }
+
+    private val sThin: Typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+    private val sLight: Typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+    private val sRegular: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+    private val sMedium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private val sBold: Typeface = Typeface.create("sans-serif", Typeface.BOLD)
+
+    val thin: Typeface get() = pick(400, sThin)
+    val light: Typeface get() = pick(400, sLight)
+    val regular: Typeface get() = pick(400, sRegular)
+    val medium: Typeface get() = pick(500, sMedium)
+    val bold: Typeface get() = pick(600, sBold)
     val condensed: Typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
     val condensedBold: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
     val condensedLight: Typeface = Typeface.create("sans-serif-condensed-light", Typeface.NORMAL)

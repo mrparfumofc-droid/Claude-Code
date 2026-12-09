@@ -40,4 +40,16 @@ class VozTest {
         assertEquals(Cmd.Time, p("que horas são"))
         assertEquals(Cmd.Online("Qual o preço da gasolina hoje?"), p("Qual o preço da gasolina hoje?"))
     }
+
+    /** Frases como o reconhecimento offline devolve depois do "Kia" (testadas no PC com o Vosk). */
+    @Test fun depoisDoKia() {
+        assertEquals(Cmd.VolDown, p("a baixa o volume"))
+        assertEquals(Cmd.Open("radio"), p("abril rádio"))
+        assertEquals(Cmd.Next, p("Kia, próxima música"))
+        assertEquals(Cmd.VolUp, p("kia aumenta o volume"))
+        assertEquals(Cmd.Nav("o posto mais perto"), p("me leva para o posto mais perto"))
+        assertEquals(Cmd.Time, p("que horas são"))
+        assertEquals(Cmd.PlaySearch("legiao urbana"), p("toca legião urbana"))
+        assert(p("qual a previsão do tempo amanhã") is Cmd.Online)
+    }
 }

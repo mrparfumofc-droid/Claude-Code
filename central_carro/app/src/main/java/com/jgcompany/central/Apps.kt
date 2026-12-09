@@ -78,13 +78,15 @@ object Apps {
         return all.firstOrNull { it.key == key } ?: all.firstOrNull { it.pkg == key.substringBefore('/') }
     }
 
-    fun launch(ctx: Context, app: AppInfo) {
+    fun launch(ctx: Context, app: AppInfo, from: android.view.View? = null) {
         val i = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER)
             .setComponent(ComponentName(app.pkg, app.cls))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         try {
-            ctx.startActivity(i)
+            // o app "cresce" a partir do ícone tocado
+            val opts = from?.let { android.app.ActivityOptions.makeScaleUpAnimation(it, 0, 0, it.width, it.height).toBundle() }
+            ctx.startActivity(i, opts)
         } catch (e: Exception) {
             Toast.makeText(ctx, "Não consegui abrir ${app.label}", Toast.LENGTH_SHORT).show()
         }

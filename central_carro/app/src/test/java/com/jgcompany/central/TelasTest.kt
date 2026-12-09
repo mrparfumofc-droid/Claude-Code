@@ -162,8 +162,8 @@ open class TelasTest {
     private fun shot(t: Theme, estado: String) {
         Prefs.init(ctx)
         Ui.init(w, h)
-        if (estado == "uso") emUso() else vazio()
-        paparazzi.snapshot(t.build(host(estado == "uso")), "${t.id}_${estado}_${w}x$h")
+        if (estado == "vazio") vazio() else emUso()
+        paparazzi.snapshot(t.build(host(estado != "vazio")), "${t.id}_${estado}_${w}x$h")
     }
 
     @Test fun executivo() = shot(Executivo, "uso")
@@ -209,6 +209,24 @@ open class TelasTest {
         root.addView(Executivo.build(host(true)))
         root.addView(VoiceOverlay(ctx, Executivo.accent) {}.apply { result("me leva para o Shopping Iguatemi", "Indo para o Shopping Iguatemi.") })
         paparazzi.snapshot(root, "voz_${w}x$h")
+    }
+
+    /** Assistente chamado com "Kia" por cima de outro app: só o cartão embaixo. */
+    @Test fun vozCompacta() {
+        Prefs.init(ctx); Ui.init(w, h); emUso()
+        val root = FrameLayout(ctx)
+        root.addView(Sorento.build(host(true)))
+        root.addView(VoiceOverlay(ctx, Sorento.accent, compact = true) {}.apply { result("qual a previsão do tempo em Ijuí amanhã", "Amanhã em Ijuí: sol entre nuvens, mínima de 17 e máxima de 29 graus.") },
+            FrameLayout.LayoutParams(u(720), FrameLayout.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = u(18) })
+        paparazzi.snapshot(root, "voz_compacta_${w}x$h")
+    }
+
+    /** Tema Modular, como vem e montado de outro jeito (fundo na cor do tema e fonte Montserrat). */
+    @Test fun modular() = shot(Modular, "uso")
+    @Test fun modularMontado() {
+        Prefs.demoTint = true; Prefs.demoFont = "montserrat"
+        Prefs.demoLayout = "A:CAR,B:MAP,C:FUNCS,D:SPEED,E:CLOCK,F:GPS"
+        try { shot(Modular, "montado") } finally { Prefs.demoTint = null; Prefs.demoFont = null; Prefs.demoLayout = null; Fonts.family = "padrao" }
     }
 
     @Test fun equalizador() {

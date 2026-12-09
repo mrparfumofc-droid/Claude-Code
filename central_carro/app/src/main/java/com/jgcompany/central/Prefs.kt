@@ -8,7 +8,29 @@ object Prefs {
 
     fun init(ctx: Context) {
         if (!::sp.isInitialized) sp = (ctx.applicationContext ?: ctx).getSharedPreferences("central", Context.MODE_PRIVATE)
+        if (Fonts.assets == null) Fonts.assets = (ctx.applicationContext ?: ctx).assets
+        Fonts.family = demoFont ?: font
     }
+
+    /** Só para a prévia no PC. */
+    var demoFont: String? = null
+
+    /** Fonte de todos os temas (ids em Fonts.families). */
+    var font: String
+        get() = sp.getString("font", "padrao") ?: "padrao"
+        set(v) { sp.edit().putString("font", v).apply(); Fonts.family = v; bump() }
+
+    /** Fundo na cor do tema (um tom bem escuro dela), em vez de preto. */
+    var tintBg: Boolean
+        get() = demoTint ?: sp.getBoolean("tint_bg", false)
+        set(v) { sp.edit().putBoolean("tint_bg", v).apply(); bump() }
+    var demoTint: Boolean? = null
+
+    /** Tema Modular: o que vai em cada área ("A:SPEED,B:MAP,..."). */
+    var modLayout: String
+        get() = demoLayout ?: sp.getString("mod_layout", "") ?: ""
+        set(v) { sp.edit().putString("mod_layout", v).apply(); bump() }
+    var demoLayout: String? = null
 
     /** Muda sempre que algo que aparece na tela inicial muda: a tela se remonta sozinha. */
     val rev: Int get() = sp.getInt("rev", 0)
@@ -58,6 +80,11 @@ object Prefs {
     var geminiKey: String
         get() = sp.getString("gemini_key", "") ?: ""
         set(v) { sp.edit().putString("gemini_key", v.trim()).apply() }
+
+    /** Fica ouvindo a palavra "Kia" (offline) para abrir o assistente sem tocar em nada. */
+    var wake: Boolean
+        get() = sp.getBoolean("wake", true)
+        set(v) { sp.edit().putBoolean("wake", v).apply() }
 
     /** Depois de responder, o assistente volta a ouvir (conversa contínua). */
     var conversa: Boolean

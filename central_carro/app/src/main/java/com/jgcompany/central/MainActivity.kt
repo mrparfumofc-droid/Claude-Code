@@ -9,21 +9,21 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import android.content.pm.PackageManager
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 
 class MainActivity : Activity(), Host {
+    companion object {
+        /** A tela inicial, quando está na frente (o assistente usa para abrir gaveta, painel...). */
+        var current: MainActivity? = null; private set
+    }
+
     private lateinit var root: FrameLayout
     private var drawer: AppDrawer? = null
     private var panel: CarPanel? = null
-    private var voice: VoiceOverlay? = null
-    private var ouvido: Ouvido? = null
-    /** Conversa por voz em andamento: depois de cada resposta, volta a ouvir. */
-    private var conversando = false
+    private var askedMic = false
     private var builtRev = -1
     private var builtK = 0f
     private var lastW = 0
@@ -64,6 +64,7 @@ class MainActivity : Activity(), Host {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(pkgReceiver, f, Context.RECEIVER_EXPORTED)
         else registerReceiver(pkgReceiver, f)
         build()
+        extras(intent)
     }
 
     override fun onDestroy() {
@@ -79,10 +80,27 @@ class MainActivity : Activity(), Host {
         Eq.apply(this)
         Updater.verificar(this, false)
         if (Prefs.rev != builtRev) build()
+        current = this
+        kia()
     }
 
+    /** Liga a escuta do "Kia" (pede o microfone uma vez e baixa a voz offline se faltar). */
+    private fun kia() {
+        if (!Prefs.wake) return
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            if (!askedMic) { askedMic = true; requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 9) }
+            return
+        }
+        if (VoskModels.ready(this)) WakeService.start(this) else VoskModels.download(this)
+    }
+
+    fun voiceRoot(): FrameLayout = root
+
+    fun refresh() { if (Prefs.rev != builtRev) root.postDelayed({ build() }, 160) }
+
     override fun onPause() {
-        closeVoice()
+        current = null
+        if (Voz.inActivity) Voz.stop()
         Speed.stop()
         MediaHub.stop()
         super.onPause()
@@ -91,14 +109,25 @@ class MainActivity : Activity(), Host {
     /** Apertar "Home" estando já na tela inicial fecha a gaveta. */
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
-        closeVoice()
+        if (Voz.inActivity) Voz.stop()
         closeDrawer()
         closePanel()
+        extras(intent)
+    }
+
+    /** Pedidos do assistente quando ele estava por cima de outro app. */
+    private fun extras(i: Intent?) {
+        when (i?.getStringExtra("abrir")) {
+            "gaveta" -> root.post { openDrawer() }
+            "painel" -> root.post { openPanel() }
+        }
+        i?.getStringExtra("voz")?.let { said -> root.postDelayed({ Voz.start(this, said) }, 400) }
+        i?.removeExtra("abrir"); i?.removeExtra("voz")
     }
 
     @Deprecated("Ainda é o jeito que funciona do Android 6 ao 14")
     override fun onBackPressed() {
-        if (voice != null) { closeVoice(); return }
+        if (Voz.inActivity) { Voz.stop(); return }
         if (drawer != null) closeDrawer()
         if (panel != null) closePanel()
     }
@@ -184,6 +213,7 @@ class MainActivity : Activity(), Host {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 7) Speed.start(this)
         if (requestCode == 8 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) openVoice()
+        if (requestCode == 9 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) kia()
     }
 
     // ───────── Assistente de voz ─────────
@@ -197,97 +227,11 @@ class MainActivity : Activity(), Host {
     }
 
     override fun openVoice() {
-        if (voice != null) return
+        if (Voz.active) { Voz.stop(); return }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 8); return
         }
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            // sem serviço de voz embutido: usa a tela de voz do Google, se houver
-            try { startActivityForResult(Ouvido.intent(), 41) } catch (_: Exception) {
-                showVoice().result(null, "A central não tem reconhecimento de voz. Instale o app Google.")
-                closeVoiceLater(4000)
-            }
-            return
-        }
-        showVoice()
-        listen()
-    }
-
-    private fun listen() {
-        val v = voice ?: return
-        v.listening()
-        val o = Ouvido(this, v) { text -> answer(text) }
-        ouvido = o
-        o.start()
-    }
-
-    private fun showVoice(): VoiceOverlay {
-        voice?.let { return it }
-        val v = VoiceOverlay(this, Themes.byId(Prefs.theme).accent) { closeVoice() }
-        voice = v
-        v.alpha = 0f
-        root.addView(v, FrameLayout.LayoutParams(MATCH, MATCH))
-        v.animate().alpha(1f).setDuration(160).start()
-        return v
-    }
-
-    private fun answer(text: String?) {
-        val v = voice ?: showVoice()
-        if (text.isNullOrBlank()) {
-            if (conversando) { closeVoice(); return }
-            v.result(null, "Não ouvi nada."); closeVoiceLater(1800); return
-        }
-        val n = VoiceCmd.norm(text)
-        if (n in setOf("tchau", "obrigado", "obrigada", "valeu", "encerrar", "encerra", "pode parar", "so isso", "era so isso", "ate mais")) {
-            v.result(text, "Até mais."); Fala.say(this, "Até mais."); closeVoiceLater(1200); return
-        }
-        if (n.contains("esquece") && n.contains("conversa") || n == "nova conversa") {
-            Gemini.forget(this); speakAndGo(v, text, "Pronto, comecei uma conversa nova.", true); return
-        }
-        val cmd = VoiceCmd.parse(text) ?: Cmd.Home
-        if (cmd == Cmd.Home) { closeVoice(); return }
-        if (cmd is Cmd.Online && Gemini.ready()) {
-            v.heard(text); v.thinking("Pensando…")
-            Gemini.ask(this, text) { r ->
-                if (voice !== v) return@ask
-                conversando = Prefs.conversa && !r.endConversation
-                speakAndGo(v, text, r.text, conversando)
-            }
-            return
-        }
-        speakAndGo(v, text, Voice.run(this, cmd), conversando)
-    }
-
-    /** Mostra e fala a resposta; numa conversa volta a ouvir, senão fecha. */
-    private fun speakAndGo(v: VoiceOverlay, heard: String, reply: String, again: Boolean) {
-        v.result(heard, reply)
-        if (!again) { Fala.say(this, reply); closeVoiceLater(if (reply.length > 60) 5000 else 2200); return }
-        Fala.say(this, reply) { if (voice === v) listen() }
-    }
-
-    private fun closeVoiceLater(ms: Long) {
-        val v = voice ?: return
-        root.postDelayed({ if (voice === v) closeVoice() }, ms)
-    }
-
-    private fun closeVoice() {
-        ouvido?.stop(); ouvido = null
-        conversando = false
-        Fala.stop()
-        val v = voice ?: return
-        voice = null
-        v.animate().alpha(0f).setDuration(140).withEndAction { root.removeView(v) }.start()
-        if (Prefs.rev != builtRev) root.postDelayed({ build() }, 160)
-    }
-
-    @Deprecated("Jeito que funciona do Android 6 ao 14")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 41) {
-            val t = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (t == null) return
-            showVoice(); answer(t)
-        }
+        Voz.start(this)
     }
 
     override fun launch(a: AppInfo) = Apps.launch(this, a)

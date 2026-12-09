@@ -36,6 +36,7 @@ class SettingsActivity : Activity() {
         val sc = ScrollView(this).apply { addView(body); isVerticalScrollBarEnabled = false }
         page.addView(sc, lin(MATCH, 0, 1f, t = u(10)))
         setContentView(page)
+        if (intent.getBooleanExtra("chave", false)) body.post { askKey() }
     }
 
     override fun onResume() {
@@ -50,11 +51,44 @@ class SettingsActivity : Activity() {
         section("Tela inicial")
         item("Usar como tela inicial", "Faz a JG Central abrir ao ligar o carro e no botão Home", "Definir") { openHomeSettings() }
         item("Interface", Themes.byId(Prefs.theme).name, "Trocar") { startActivity(Intent(this, ThemesActivity::class.java)) }
-        toggle("Assistente responde falando", "Toque no microfone da barra ou no botão de voz do volante", Prefs.voiceReply) { Prefs.voiceReply = it }
-        toggle("Conversa contínua", "Com internet, depois de responder ele volta a ouvir. Diga “tchau” para parar", Prefs.conversa) { Prefs.conversa = it }
+
+        section("Assistente de voz")
+        val pronto = VoskModels.ready(this)
+        val kiaSub = when {
+            VoskModels.downloading -> VoskModels.progress.ifBlank { "Baixando a voz do Kia…" }
+            VoskModels.progress.isNotBlank() -> VoskModels.progress
+            !pronto -> "Baixa a voz offline uma vez (70 MB). Depois funciona sem internet"
+            WakeService.listening -> "Ouvindo. Diga “Kia” e o pedido, ex.: “Kia, abaixa o volume”"
+            else -> "Pronto. Diga “Kia” e o pedido"
+        }
+        toggle("Chamar dizendo “Kia”", kiaSub, Prefs.wake) { on ->
+            Prefs.wake = on
+            if (!on) WakeService.stop(this)
+            else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 9)
+            else if (VoskModels.ready(this)) WakeService.start(this)
+            else VoskModels.download(this) { if (!isFinishing) render() }
+            render()
+        }
+        if (Prefs.wake && !pronto && !VoskModels.downloading) VoskModels.download(this) { if (!isFinishing) render() }
+        val over = Voz.canOverlay(this)
+        item("Assistente por cima dos apps", if (over) "Liberado: funciona até com o Waze aberto"
+            else "Libere “Sobrepor a outros apps” para o Kia responder com o Waze ou a música na frente", if (over) "OK" else "Liberar", status = over) {
+            if (!over) try {
+                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
+            } catch (_: Exception) { Toast.makeText(this, "Esta central não tem essa tela de permissão.", Toast.LENGTH_LONG).show() }
+        }
+        toggle("Assistente responde falando", "A resposta sai na voz da central", Prefs.voiceReply) { Prefs.voiceReply = it }
+        toggle("Conversa contínua", "Depois de responder, continua ouvindo. Para com 1 minuto sem falar ou com “tchau”", Prefs.conversa) { Prefs.conversa = it }
         val k = Prefs.geminiKey
-        item("Inteligência online (Gemini)", if (k.isBlank()) "Para perguntas, pesquisas e conversa. Cole ou digite a chave da API do Google AI Studio"
-            else "Chave ligada (termina em ${k.takeLast(4)})", if (k.isBlank()) "Colocar" else "Trocar") { askKey() }
+        item("Inteligência online (Gemini)", if (k.isBlank()) "Falta a chave: sem ela o Kia só faz os comandos do carro. Toque para colar ou digitar"
+            else "Chave ligada (termina em ${k.takeLast(4)})", if (k.isBlank()) "Colocar" else "Trocar", status = k.isNotBlank()) { askKey() }
+        if (k.isNotBlank()) item("Testar o Gemini", "Confere se a chave e a internet estão funcionando", "Testar") {
+            Toast.makeText(this, "Testando…", Toast.LENGTH_SHORT).show()
+            Gemini.test { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
+        }
+
+        section("Tela")
         toggle("Relógio 24 horas", "Mostra 18:30 em vez de 6:30", Prefs.h24) { Prefs.h24 = it }
         toggle("Esconder a barra de status", "Tela cheia, sem a barra de cima do Android", Prefs.hideStatus) { Prefs.hideStatus = it; Screen.prepare(this) }
         item("Velocímetro até", "${Prefs.maxSpeed} km/h", "Mudar") {
@@ -67,6 +101,16 @@ class SettingsActivity : Activity() {
 
         section("Cor dos temas de luxo")
         colorRow()
+        toggle("Fundo na cor do tema", "Um tom bem escuro da cor escolhida no lugar do preto (tema Modular)", Prefs.tintBg) { Prefs.tintBg = it }
+        item("Fonte", Fonts.families.firstOrNull { it.first == Prefs.font }?.second ?: "Padrão do Android", "Trocar") {
+            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Fonte da tela")
+                .setItems(Fonts.families.map { it.second }.toTypedArray()) { _, i -> Prefs.font = Fonts.families[i].first; recreate() }
+                .show()
+        }
+        item("Montar a tela (tema Modular)", "Escolha o que vai em cada área: velocímetro, mapa, música, relógio, clima, volume, GPS…", "Montar", iconRes = R.drawable.ic_dashboard) {
+            startActivity(Intent(this, LayoutActivity::class.java))
+        }
         item("Equalizador", "Graves, agudos e curvas prontas para o som de todos os apps", "Abrir", iconRes = R.drawable.ic_eq) {
             startActivity(Intent(this, EqActivity::class.java))
         }
@@ -158,6 +202,9 @@ class SettingsActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 9 && grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            if (VoskModels.ready(this)) WakeService.start(this) else VoskModels.download(this) { if (!isFinishing) render() }
+        }
         render()
     }
 
@@ -209,12 +256,17 @@ class SettingsActivity : Activity() {
             .setTitle("Chave do Gemini")
             .setMessage("Fica guardada só nesta central.")
             .setView(f)
-            .setPositiveButton("Salvar") { _, _ -> Prefs.geminiKey = f.text.toString(); render() }
+            .setPositiveButton("Salvar") { _, _ -> Prefs.geminiKey = f.text.toString().trim(); render(); testKey() }
             .setNeutralButton("Colar") { _, _ ->
-                cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.let { Prefs.geminiKey = it.toString() }; render()
+                cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.let { Prefs.geminiKey = it.toString().trim() }; render(); testKey()
             }
             .setNegativeButton("Apagar") { _, _ -> Prefs.geminiKey = ""; render() }
             .show()
+    }
+
+    private fun testKey() {
+        if (Prefs.geminiKey.isBlank()) return
+        Gemini.test { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
     }
 
     private fun section(t: String) {

@@ -16,7 +16,7 @@ abstract class Theme(val id: String, val name: String, val desc: String) {
 }
 
 object Themes {
-    val all: List<Theme> = listOf(Executivo, ExecutivoPainel, Sorento, GranTurismo, Panorama, Widgets, Foto, Cockpit, Neon, Minimal, Luxo, Cards, Hud, Dia)
+    val all: List<Theme> = listOf(Executivo, ExecutivoPainel, Sorento, GranTurismo, Modular, Panorama, Widgets, Foto, Cockpit, Neon, Minimal, Luxo, Cards, Hud, Dia)
 
     /** Cores que o usuário pode escolher para os temas de luxo. */
     val palette: List<Pair<String, Int>> = listOf(

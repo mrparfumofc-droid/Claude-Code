@@ -44,6 +44,10 @@ object Eq {
 
     fun on(ctx: Context) = sp(ctx).getBoolean("on", false)
     fun level(ctx: Context, band: Int) = sp(ctx).getInt("b$band", 0)
+
+    /** Mexer numa banda leva as vizinhas junto (50% e 25%), para a curva ficar suave. */
+    fun influence(ctx: Context) = sp(ctx).getBoolean("influence", true)
+    fun setInfluence(ctx: Context, v: Boolean) { sp(ctx).edit().putBoolean("influence", v).apply() }
     fun bassLevel(ctx: Context) = sp(ctx).getInt("bass", 0)
     fun preset(ctx: Context) = sp(ctx).getString("preset", "Padrão") ?: "Padrão"
 
@@ -148,6 +152,11 @@ fun eqScreen(ctx: Context, accent: Int, onBack: () -> Unit, onNative: (() -> Uni
     val sw = ctx.label(if (on) "LIGADO" else "DESLIGADO", 15, if (on) 0xFF0B0D11.toInt() else white, Fonts.medium, Gravity.CENTER)
         .bg(if (on) round(accent, 24) else round(0x00000000, 24, 0x44FFFFFF, 1)).pad(22, 0)
     sw.onTap { Eq.setOn(ctx, !Eq.on(ctx)); rebuild() }.pressable()
+    val inf = Eq.influence(ctx)
+    val infl = ctx.label("Influência", 15, if (inf) 0xFF0B0D11.toInt() else white, Fonts.medium, Gravity.CENTER)
+        .bg(if (inf) round(accent, 24) else round(0x00000000, 24, 0x44FFFFFF, 1)).pad(22, 0)
+    infl.onTap { Eq.setInfluence(ctx, !inf); rebuild() }.pressable()
+    top.addView(infl, lin(WRAP, u(48), r = u(10)))
     top.addView(sw, lin(WRAP, u(48)))
     root.addView(top, lin(MATCH, WRAP))
 
@@ -171,7 +180,16 @@ fun eqScreen(ctx: Context, accent: Int, onBack: () -> Unit, onNative: (() -> Uni
     val max = Eq.rangeDb
     Eq.freqs.forEachIndexed { i, f ->
         val lab = if (f >= 1000) "${(f / 100) / 10.0}".removeSuffix(".0") + " kHz" else "$f Hz"
-        bands.addView(EqSlider(ctx, max, accent, lab, Eq.level(ctx, i).coerceIn(-max, max)) { v -> Eq.setLevel(ctx, i, v); rebuild() }, lin(0, MATCH, 1f))
+        val start = Eq.level(ctx, i).coerceIn(-max, max)
+        bands.addView(EqSlider(ctx, max, accent, lab, start) { v ->
+            val d = v - start
+            Eq.setLevel(ctx, i, v)
+            if (d != 0 && Eq.influence(ctx)) for ((o, f) in listOf(-2 to 0.25f, -1 to 0.5f, 1 to 0.5f, 2 to 0.25f)) {
+                val j = i + o
+                if (j in Eq.freqs.indices) Eq.setLevel(ctx, j, (Eq.level(ctx, j) + Math.round(d * f)).coerceIn(-max, max))
+            }
+            rebuild()
+        }, lin(0, MATCH, 1f))
     }
     root.addView(bands, lin(MATCH, 0, 1f, t = u(16)))
 

@@ -9,6 +9,9 @@ plugins {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // Escuta offline da palavra "Kia" (Vosk, Apache 2.0). Os modelos de voz são baixados pelo app.
+    implementation("net.java.dev.jna:jna:5.13.0@aar")
+    implementation("com.alphacephei:vosk-android:0.3.47@aar")
 }
 
 val keyProps = Properties()
@@ -28,6 +31,8 @@ android {
         targetSdk = 34
         versionCode = (System.getenv("BUILD_NUMBER") ?: "1").toInt()
         versionName = "1." + (System.getenv("BUILD_NUMBER") ?: "0")
+        // a central é ARM; sem isso o APK leva as bibliotecas do Vosk para x86 também
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     signingConfigs {
