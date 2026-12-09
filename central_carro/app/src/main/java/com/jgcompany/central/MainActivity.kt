@@ -22,6 +22,8 @@ class MainActivity : Activity(), Host {
     private var panel: CarPanel? = null
     private var voice: VoiceOverlay? = null
     private var ouvido: Ouvido? = null
+    /** Conversa por voz em andamento: depois de cada resposta, volta a ouvir. */
+    private var conversando = false
     private var builtRev = -1
     private var builtK = 0f
     private var lastW = 0
@@ -207,7 +209,13 @@ class MainActivity : Activity(), Host {
             }
             return
         }
-        val v = showVoice()
+        showVoice()
+        listen()
+    }
+
+    private fun listen() {
+        val v = voice ?: return
+        v.listening()
         val o = Ouvido(this, v) { text -> answer(text) }
         ouvido = o
         o.start()
@@ -225,13 +233,36 @@ class MainActivity : Activity(), Host {
 
     private fun answer(text: String?) {
         val v = voice ?: showVoice()
-        if (text.isNullOrBlank()) { v.result(null, "Não ouvi nada."); closeVoiceLater(1800); return }
+        if (text.isNullOrBlank()) {
+            if (conversando) { closeVoice(); return }
+            v.result(null, "Não ouvi nada."); closeVoiceLater(1800); return
+        }
+        val n = VoiceCmd.norm(text)
+        if (n in setOf("tchau", "obrigado", "obrigada", "valeu", "encerrar", "encerra", "pode parar", "so isso", "era so isso", "ate mais")) {
+            v.result(text, "Até mais."); Fala.say(this, "Até mais."); closeVoiceLater(1200); return
+        }
+        if (n.contains("esquece") && n.contains("conversa") || n == "nova conversa") {
+            Gemini.forget(this); speakAndGo(v, text, "Pronto, comecei uma conversa nova.", true); return
+        }
         val cmd = VoiceCmd.parse(text) ?: Cmd.Home
         if (cmd == Cmd.Home) { closeVoice(); return }
-        val reply = Voice.run(this, cmd)
-        v.result(text, reply)
-        Fala.say(this, reply)
-        closeVoiceLater(if (cmd is Cmd.Online) 3500 else 2200)
+        if (cmd is Cmd.Online && Gemini.ready()) {
+            v.heard(text); v.thinking("Pensando…")
+            Gemini.ask(this, text) { r ->
+                if (voice !== v) return@ask
+                conversando = Prefs.conversa && !r.endConversation
+                speakAndGo(v, text, r.text, conversando)
+            }
+            return
+        }
+        speakAndGo(v, text, Voice.run(this, cmd), conversando)
+    }
+
+    /** Mostra e fala a resposta; numa conversa volta a ouvir, senão fecha. */
+    private fun speakAndGo(v: VoiceOverlay, heard: String, reply: String, again: Boolean) {
+        v.result(heard, reply)
+        if (!again) { Fala.say(this, reply); closeVoiceLater(if (reply.length > 60) 5000 else 2200); return }
+        Fala.say(this, reply) { if (voice === v) listen() }
     }
 
     private fun closeVoiceLater(ms: Long) {
@@ -241,6 +272,8 @@ class MainActivity : Activity(), Host {
 
     private fun closeVoice() {
         ouvido?.stop(); ouvido = null
+        conversando = false
+        Fala.stop()
         val v = voice ?: return
         voice = null
         v.animate().alpha(0f).setDuration(140).withEndAction { root.removeView(v) }.start()

@@ -14,6 +14,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -254,9 +255,13 @@ object Fala {
     private var tts: TextToSpeech? = null
     private var ready = false
     private var pending: String? = null
+    private var after: (() -> Unit)? = null
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
-    fun say(c: Context, text: String) {
-        if (text.isBlank() || !Prefs.voiceReply) return
+    /** Fala o texto; [done] roda quando termina de falar (ou logo, se a voz estiver desligada). */
+    fun say(c: Context, text: String, done: (() -> Unit)? = null) {
+        if (text.isBlank() || !Prefs.voiceReply) { done?.let { main.postDelayed(it, 1200) }; return }
+        after = done
         val t = tts
         if (t == null) {
             pending = text
@@ -264,14 +269,29 @@ object Fala {
                 ready = st == TextToSpeech.SUCCESS
                 if (ready) {
                     tts?.language = BR
-                    pending?.let { tts?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "jg") }
-                }
+                    tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(id: String?) {}
+                        override fun onDone(id: String?) { finished() }
+                        @Deprecated("API antiga") override fun onError(id: String?) { finished() }
+                    })
+                    pending?.let { speak(it) }
+                } else finished()
                 pending = null
             }
             return
         }
-        if (ready) t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jg") else pending = text
+        if (ready) speak(text) else pending = text
     }
+
+    private fun speak(text: String) { tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jg") }
+
+    private fun finished() {
+        val f = after ?: return
+        after = null
+        main.post(f)
+    }
+
+    fun stop() { after = null; try { tts?.stop() } catch (_: Exception) {} }
 }
 
 /** Ouve uma frase pelo reconhecedor de voz da central (Google) e devolve o texto. */
@@ -376,7 +396,7 @@ class VoiceOverlay(ctx: Context, accent: Int, onClose: () -> Unit) : FrameLayout
     fun listening() { orb.active = true; status.text = "Ouvindo…" }
     fun level(db: Float) = orb.level(db)
     fun heard(t: String) { said.text = "“${t.capitalizeBr()}”" }
-    fun thinking() { orb.active = false; status.text = "Entendendo…" }
+    fun thinking(t: String = "Entendendo…") { orb.active = false; status.text = t }
     fun result(heardText: String?, answer: String) {
         orb.active = false
         status.text = if (heardText == null) "" else "Você disse"

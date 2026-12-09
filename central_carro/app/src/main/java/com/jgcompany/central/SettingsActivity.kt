@@ -51,6 +51,10 @@ class SettingsActivity : Activity() {
         item("Usar como tela inicial", "Faz a JG Central abrir ao ligar o carro e no botão Home", "Definir") { openHomeSettings() }
         item("Interface", Themes.byId(Prefs.theme).name, "Trocar") { startActivity(Intent(this, ThemesActivity::class.java)) }
         toggle("Assistente responde falando", "Toque no microfone da barra ou no botão de voz do volante", Prefs.voiceReply) { Prefs.voiceReply = it }
+        toggle("Conversa contínua", "Com internet, depois de responder ele volta a ouvir. Diga “tchau” para parar", Prefs.conversa) { Prefs.conversa = it }
+        val k = Prefs.geminiKey
+        item("Inteligência online (Gemini)", if (k.isBlank()) "Para perguntas, pesquisas e conversa. Cole ou digite a chave da API do Google AI Studio"
+            else "Chave ligada (termina em ${k.takeLast(4)})", if (k.isBlank()) "Colocar" else "Trocar") { askKey() }
         toggle("Relógio 24 horas", "Mostra 18:30 em vez de 6:30", Prefs.h24) { Prefs.h24 = it }
         toggle("Esconder a barra de status", "Tela cheia, sem a barra de cima do Android", Prefs.hideStatus) { Prefs.hideStatus = it; Screen.prepare(this) }
         item("Velocímetro até", "${Prefs.maxSpeed} km/h", "Mudar") {
@@ -192,6 +196,25 @@ class SettingsActivity : Activity() {
         if (cur != null) reset.onTap { Prefs.accent = null; render() }
         wrap.addView(reset, lin(MATCH, WRAP, t = u(12)))
         body.addView(wrap.bg(round(0xFF15181E.toInt(), 18)).pad(16, 12), lin(MATCH, WRAP))
+    }
+
+    private fun askKey() {
+        val f = android.widget.EditText(this).apply {
+            setText(Prefs.geminiKey); hint = "Chave da API do Gemini"
+            textSize = 18f; setSingleLine(); setTextColor(white); setHintTextColor(grey)
+            typeface = Fonts.mono
+        }
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Chave do Gemini")
+            .setMessage("Fica guardada só nesta central.")
+            .setView(f)
+            .setPositiveButton("Salvar") { _, _ -> Prefs.geminiKey = f.text.toString(); render() }
+            .setNeutralButton("Colar") { _, _ ->
+                cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.let { Prefs.geminiKey = it.toString() }; render()
+            }
+            .setNegativeButton("Apagar") { _, _ -> Prefs.geminiKey = ""; render() }
+            .show()
     }
 
     private fun section(t: String) {

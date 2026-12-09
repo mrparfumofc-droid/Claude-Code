@@ -54,6 +54,16 @@ object Prefs {
         get() = sp.getBoolean("voice_reply", true)
         set(v) { sp.edit().putBoolean("voice_reply", v).apply() }
 
+    /** Chave da API do Gemini (só na central; nunca vai para o GitHub). */
+    var geminiKey: String
+        get() = sp.getString("gemini_key", "") ?: ""
+        set(v) { sp.edit().putString("gemini_key", v.trim()).apply() }
+
+    /** Depois de responder, o assistente volta a ouvir (conversa contínua). */
+    var conversa: Boolean
+        get() = sp.getBoolean("conversa", true)
+        set(v) { sp.edit().putBoolean("conversa", v).apply() }
+
     fun fn(f: Func): String? = sp.getString(f.prefKey, null)
     fun setFn(f: Func, key: String?) {
         sp.edit().putString(f.prefKey, key).apply(); bump()
