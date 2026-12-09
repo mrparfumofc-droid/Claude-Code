@@ -49,6 +49,11 @@ object Prefs {
         get() = demoAccent ?: if (sp.contains("accent")) sp.getInt("accent", 0) else null
         set(v) { sp.edit().apply { if (v == null) remove("accent") else putInt("accent", v) }.apply(); bump() }
 
+    /** O assistente responde falando (além de escrever na tela). */
+    var voiceReply: Boolean
+        get() = sp.getBoolean("voice_reply", true)
+        set(v) { sp.edit().putBoolean("voice_reply", v).apply() }
+
     fun fn(f: Func): String? = sp.getString(f.prefKey, null)
     fun setFn(f: Func, key: String?) {
         sp.edit().putString(f.prefKey, key).apply(); bump()

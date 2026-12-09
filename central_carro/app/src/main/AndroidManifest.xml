@@ -7,6 +7,8 @@
     <!-- Atualização pelo GitHub: sozinho no Android 12+, com um toque nos mais antigos -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Assistente de voz (microfone da central) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
@@ -30,6 +32,21 @@
         <intent>
             <action android:name="android.intent.action.DIAL" />
         </intent>
+        <!-- assistente de voz: reconhecimento, voz falada, "toca tal música" e o app do Claude -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+        </intent>
+        <package android:name="com.anthropic.claude" />
+        <package android:name="com.waze" />
     </queries>
 
     <application

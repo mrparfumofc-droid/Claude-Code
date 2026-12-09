@@ -202,6 +202,15 @@ open class TelasTest {
         paparazzi.snapshot(root, "painel_${w}x$h")
     }
 
+    /** Assistente de voz aberto por cima do tema, já com a resposta. */
+    @Test fun voz() {
+        Prefs.init(ctx); Ui.init(w, h); emUso()
+        val root = FrameLayout(ctx)
+        root.addView(Executivo.build(host(true)))
+        root.addView(VoiceOverlay(ctx, Executivo.accent) {}.apply { result("me leva para o Shopping Iguatemi", "Indo para o Shopping Iguatemi.") })
+        paparazzi.snapshot(root, "voz_${w}x$h")
+    }
+
     @Test fun equalizador() {
         Prefs.init(ctx); Ui.init(w, h); emUso()
         Eq.demo = true

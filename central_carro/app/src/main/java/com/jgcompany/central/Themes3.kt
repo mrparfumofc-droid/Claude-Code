@@ -40,9 +40,9 @@ object ExecutivoPainel : Theme("executivo_painel", "Executivo Painel", "Mapa ao 
         )).onTap { if (!Speed.allowed) h.askLocation() }, lin(MATCH, 0, 1f, t = u(6)))
         left.addView(MediaView(h, MediaStyle(
             bg = glass(22), title = WHITE, sub = GREY, btn = WHITE, accent = acc, track = 0x33FFFFFF,
-            art = false, playBg = deep, playIcon = WHITE, titleSize = 16, pad = 10,
+            art = false, playBg = deep, playIcon = WHITE, titleSize = 14, pad = 10,
         )), lin(MATCH, u(84), t = u(8)))
-        main.addView(left, lin(u(300), MATCH))
+        main.addView(left, lin(u(320), MATCH))
 
         main.addView(c.space(), lin(0, MATCH, 1f))
 
@@ -55,14 +55,14 @@ object ExecutivoPainel : Theme("executivo_painel", "Executivo Painel", "Mapa ao 
         top.addView(c.space(), lin(0, 1, 1f))
         top.addView(dw, lin(WRAP, WRAP))
         right.addView(top, lin(MATCH, WRAP))
-        val st = glassFuncs(acc)
+        val st = glassFuncs(acc, 40, 13)
         right.addView(grid(c, listOf(Func.RADIO, Func.PHONE, Func.CAMERA, Func.EQ, Func.CAR, Func.MIRROR).map { funcTile(h, it, st, showSub = false) }, 3, u(10)), lin(MATCH, 0, 1f, t = u(12)))
         val all = c.row(Gravity.CENTER).bg(glass(18, 0xC8)).pad(14, 0)
         all.addView(c.icon(R.drawable.ic_dashboard, acc), lin(u(22), u(22)))
         all.addView(c.label("Painel do carro", 15, WHITE, Fonts.medium), lin(WRAP, WRAP, l = u(10)))
         all.onTap { h.openPanel() }.pressable()
         right.addView(all, lin(MATCH, u(48), t = u(10)))
-        main.addView(right, lin(u(370), MATCH))
+        main.addView(right, lin(u(410), MATCH))
         colm.addView(main, lin(MATCH, 0, 1f))
 
         colm.addView(dock(h, DockStyle(bg = glass(36), sys = WHITE, iconSize = 44, gap = 16, padH = 22, max = 6)), lin(WRAP, u(70), t = u(12), g = Gravity.CENTER_HORIZONTAL))

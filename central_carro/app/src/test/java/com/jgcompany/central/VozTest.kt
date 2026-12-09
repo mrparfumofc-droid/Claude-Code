@@ -1,0 +1,43 @@
+package com.jgcompany.central
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** O que o assistente entende sem internet. */
+class VozTest {
+    private fun p(s: String) = VoiceCmd.parse(s)
+
+    @Test fun musica() {
+        assertEquals(Cmd.Next, p("Próxima música"))
+        assertEquals(Cmd.Next, p("pula essa"))
+        assertEquals(Cmd.Prev, p("volta a música"))
+        assertEquals(Cmd.Pause, p("pausa"))
+        assertEquals(Cmd.Play, p("toca música"))
+        assertEquals(Cmd.PlaySearch("legiao urbana"), p("toca Legião Urbana"))
+        assertEquals(Cmd.Open("radio"), p("toca o rádio"))
+    }
+
+    @Test fun volumeEAr() {
+        assertEquals(Cmd.VolUp, p("aumenta o volume"))
+        assertEquals(Cmd.VolDown, p("abaixa o som"))
+        assertEquals(Cmd.Climate, p("aumenta o ar"))
+        assertEquals(Cmd.Climate, p("liga o ar-condicionado"))
+    }
+
+    @Test fun visual() {
+        assertEquals(Cmd.Color("Vermelho", Themes.palette.first { it.first == "Vermelho" }.second), p("muda a cor do painel para vermelho"))
+        assertEquals(Cmd.Color("Champanhe", Themes.palette.first { it.first == "Champanhe" }.second), p("deixa o painel dourado"))
+        assertEquals(Cmd.SetTheme("sorento", "Sorento"), p("muda o tema para Sorento"))
+        assertEquals(Cmd.SetTheme("executivo_painel", "Executivo Painel"), p("tema executivo painel"))
+        assertEquals(Cmd.EqPreset("Rock"), p("equalizador no modo rock"))
+    }
+
+    @Test fun rotaEApps() {
+        assertEquals(Cmd.Nav("o Shopping Iguatemi"), p("me leva para o Shopping Iguatemi"))
+        assertEquals(Cmd.Nav("Ijuí"), p("navegar até Ijuí"))
+        assertEquals(Cmd.Open("camera de re"), p("abre a câmera de ré"))
+        assertEquals(Cmd.Open("youtube"), p("abrir o YouTube"))
+        assertEquals(Cmd.Time, p("que horas são"))
+        assertEquals(Cmd.Online("Qual o preço da gasolina hoje?"), p("Qual o preço da gasolina hoje?"))
+    }
+}

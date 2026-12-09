@@ -50,6 +50,7 @@ class SettingsActivity : Activity() {
         section("Tela inicial")
         item("Usar como tela inicial", "Faz a JG Central abrir ao ligar o carro e no botão Home", "Definir") { openHomeSettings() }
         item("Interface", Themes.byId(Prefs.theme).name, "Trocar") { startActivity(Intent(this, ThemesActivity::class.java)) }
+        toggle("Assistente responde falando", "Toque no microfone da barra ou no botão de voz do volante", Prefs.voiceReply) { Prefs.voiceReply = it }
         toggle("Relógio 24 horas", "Mostra 18:30 em vez de 6:30", Prefs.h24) { Prefs.h24 = it }
         toggle("Esconder a barra de status", "Tela cheia, sem a barra de cima do Android", Prefs.hideStatus) { Prefs.hideStatus = it; Screen.prepare(this) }
         item("Velocímetro até", "${Prefs.maxSpeed} km/h", "Mudar") {

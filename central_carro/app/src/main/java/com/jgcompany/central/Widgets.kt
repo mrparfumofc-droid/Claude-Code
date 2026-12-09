@@ -40,6 +40,8 @@ interface Host {
     fun openPanel() {}
     fun openFunc(f: Func) {}
     fun chooseFunc(f: Func) {}
+    /** Assistente de voz. */
+    fun openVoice() {}
 }
 
 // ───────────────────────── Velocímetro ─────────────────────────
@@ -576,6 +578,7 @@ fun sysButtons(h: Host, into: LinearLayout, color: Int, size: Number = 42, bg: D
         setOnClickListener { f() }
         pressable(0.85f)
     }
+    into.addView(b(R.drawable.ic_mic, "Assistente de voz") { h.openVoice() }, lin(u(size), u(size), l = u(10)))
     into.addView(b(R.drawable.ic_dashboard, "Painel do carro") { h.openPanel() }, lin(u(size), u(size), l = u(10)))
     if (apps) into.addView(b(R.drawable.ic_apps, "Todos os apps") { h.openDrawer() }, lin(u(size), u(size), l = u(10)))
     into.addView(b(R.drawable.ic_palette, "Trocar tema") { h.openThemes() }, lin(u(size), u(size), l = u(10)))
