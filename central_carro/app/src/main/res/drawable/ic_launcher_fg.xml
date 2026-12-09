@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Velocímetro: trilho cinza, arco laranja→vermelho e ponteiro -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M37,71 A24,24 0 1,1 71,71"
+        android:strokeWidth="6"
+        android:strokeColor="#3A404A"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M37,71 A24,24 0 0,1 54,30"
+        android:strokeWidth="6"
+        android:strokeColor="#FF8A00"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,30 A24,24 0 0,1 68,36"
+        android:strokeWidth="6"
+        android:strokeColor="#FF3B30"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,54 L66,40"
+        android:strokeWidth="4"
+        android:strokeColor="#F2F4F7"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#F2F4F7"
+        android:pathData="M54,54 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+</vector>
