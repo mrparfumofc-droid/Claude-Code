@@ -79,6 +79,11 @@ class Sessao(private val app: Context) {
     private var last = SystemClock.elapsedRealtime()
     private var started = 0L
     private var closed = false
+    private var textOn = Prefs.voiceText
+    private var tempText = false
+    private var lp: WindowManager.LayoutParams? = null
+    private var lastHeard: String? = null
+    private var lastReply: String? = null
 
     /** Mostra a bolinha: por cima de qualquer app se puder, senão dentro da tela inicial. */
     fun show(): Boolean {
@@ -87,10 +92,11 @@ class Sessao(private val app: Context) {
         if (Voz.canOverlay(app)) {
             if (act == null) app.resources.displayMetrics.let { Ui.init(it.widthPixels, it.heightPixels) }
             val view = VoiceOverlay(app, acc, compact = true) { Voz.stop() }
+            view.showText(textOn)
             val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                 else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
             val lp = WindowManager.LayoutParams(
-                u(720), WindowManager.LayoutParams.WRAP_CONTENT, type,
+                if (textOn) u(720) else WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT,
@@ -98,15 +104,18 @@ class Sessao(private val app: Context) {
             val w = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager
             try {
                 w.addView(view, lp)
-                v = view; wm = w
+                v = view; wm = w; this.lp = lp
                 view.alpha = 0f; view.animate().alpha(1f).setDuration(160).start()
                 return true
             } catch (_: Exception) {}
         }
         if (act == null) return false
-        val view = VoiceOverlay(act, acc) { Voz.stop() }
+        // modo discreto: só a bolinha embaixo, sem escurecer a tela
+        val view = VoiceOverlay(act, acc, compact = !textOn) { Voz.stop() }
+        view.showText(textOn)
         view.alpha = 0f
-        act.voiceRoot().addView(view, FrameLayout.LayoutParams(MATCH, MATCH))
+        act.voiceRoot().addView(view, if (textOn) FrameLayout.LayoutParams(MATCH, MATCH)
+            else FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = u(18) })
         view.animate().alpha(1f).setDuration(160).start()
         v = view; inActivity = true
         return true
@@ -129,9 +138,23 @@ class Sessao(private val app: Context) {
         e.start()
     }
 
+    /** Mostra ou esconde o texto da conversa na janela que já está aberta. */
+    private fun applyText(on: Boolean) {
+        val vv = v ?: return
+        vv.showText(on)
+        val w = wm; val p = lp
+        if (w != null && p != null) {
+            p.width = if (on) u(720) else WindowManager.LayoutParams.WRAP_CONTENT
+            try { w.updateViewLayout(vv, p) } catch (_: Exception) {}
+        } else (vv.layoutParams as? FrameLayout.LayoutParams)?.let { p2 ->
+            if (p2.width != MATCH) { p2.width = if (on) u(720) else WRAP; vv.layoutParams = p2 }
+        }
+    }
+
     private fun heard(t: String?) {
         ear = null
         if (closed) return
+        if (!t.isNullOrBlank() && tempText) { tempText = false; if (!textOn) applyText(false) }
         if (t.isNullOrBlank()) {
             if (conversando && now() - last < Voz.SILENCIO_MS) {
                 // ninguém falou ainda: continua ouvindo até completar 1 minuto
@@ -151,12 +174,34 @@ class Sessao(private val app: Context) {
         if (n in setOf("tchau", "obrigado", "obrigada", "valeu", "encerrar", "encerra", "pode parar", "so isso", "era so isso", "ate mais", "kia tchau", "tchau kia")) {
             vv.result(text, "Até mais."); Fala.say(app, "Até mais."); closeLater(1300); return
         }
+        val pad = " $n "
+        if (listOf("sem texto", "esconde o texto", "esconder o texto", "tira o texto", "tirar o texto", "nao mostra o texto", "nao mostrar o texto", "modo discreto", "sem legenda", "tira a legenda").any { pad.contains(" $it ") }) {
+            Prefs.voiceText = false; textOn = false; applyText(false)
+            speak(text, "Pronto, agora só ouço e falo. Se quiser ver algo, peça para mostrar na tela.", conversando); return
+        }
+        if (listOf("mostra o texto sempre", "volta o texto", "com texto", "liga o texto", "mostra a legenda", "volta a legenda", "mostrar o texto sempre").any { pad.contains(" $it ") }) {
+            Prefs.voiceText = true; textOn = true; applyText(true)
+            speak(text, "Pronto, o texto volta a aparecer.", conversando); return
+        }
+        if (!textOn && listOf("na tela", "escreve", "escrever", "escreva", "mostra o texto", "mostrar o texto", "mostra escrito").any { pad.contains(" $it ") }) {
+            tempText = true; applyText(true)
+            val rest = VoiceCmd.norm(n.replace(Regex("""\b(mostra|mostrar|mostre|escreve|escrever|escreva|isso|isto|ai|aqui|na tela|o texto|escrito|pra mim|para mim|por favor)\b"""), " "))
+            if (rest.isBlank() && lastReply != null) { vv.result(lastHeard, lastReply!!); Fala.say(app, "Está na tela.") { if (!closed && conversando) { last = now(); listen() } }; return }
+        }
         if (n.contains("esquece") && n.contains("conversa") || n == "nova conversa") {
             Gemini.forget(app); speak(text, "Pronto, comecei uma conversa nova.", conversando); return
         }
         val cmd = VoiceCmd.parse(text) ?: Cmd.Home
         if (cmd == Cmd.Home) { h.goHome(); close(); return }
         if (cmd is Cmd.Online) {
+            if (Prefs.geminiApp || !Gemini.ready()) {
+                // pergunta vai para o app Gemini da central: a Kia avisa, fecha e abre o Gemini ouvindo
+                val ok = GeminiApp.available(app)
+                val msg = if (ok) "Abrindo o Gemini. Pode perguntar." else "O app Gemini não está instalado. Abri a Play Store para instalar."
+                vv.result(text, msg)
+                Fala.say(app, msg) { main.post { close(); GeminiApp.open(app) } }
+                return
+            }
             if (!Gemini.ready()) {
                 speak(text, "Para responder perguntas eu preciso da chave do Gemini. Abri o campo em Ajustes: cole a chave e toque em Salvar.", false)
                 try { app.startActivity(Intent(app, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("chave", true)) } catch (_: Exception) {}
@@ -176,6 +221,7 @@ class Sessao(private val app: Context) {
     /** Mostra e fala a resposta; na conversa volta a ouvir, senão fecha. */
     private fun speak(heard: String?, reply: String, again: Boolean) {
         val vv = v ?: return
+        lastHeard = heard; lastReply = reply
         vv.result(heard, reply)
         if (!again) { Fala.say(app, reply); closeLater(if (reply.length > 60) 6000 else 2500); return }
         Fala.say(app, reply) { if (!closed) { last = now(); listen() } }
@@ -197,6 +243,36 @@ class Sessao(private val app: Context) {
             }.start()
         }
         Voz.ended(this)
+    }
+}
+
+/** O app Gemini do Google, já instalado na central: responde perguntas sem chave de API. */
+object GeminiApp {
+    const val PKG = "com.google.android.apps.bard"
+    private const val GOOGLE = "com.google.android.googlequicksearchbox"
+    private val main = Handler(Looper.getMainLooper())
+
+    private fun has(c: Context, p: String) = try { c.packageManager.getPackageInfo(p, 0); true } catch (_: Exception) { false }
+    fun available(c: Context) = has(c, PKG) || has(c, GOOGLE)
+
+    /** Abre o Gemini já ouvindo; o "Kia" solta o microfone por 90 s para não atrapalhar. */
+    fun open(c: Context) {
+        val tries = listOfNotNull(
+            Intent(Intent.ACTION_VOICE_COMMAND).setPackage(PKG),
+            Intent(Intent.ACTION_VOICE_COMMAND).setPackage(GOOGLE),
+            c.packageManager.getLaunchIntentForPackage(PKG),
+            Intent(Intent.ACTION_VOICE_COMMAND),
+        )
+        WakeService.pause()
+        main.removeCallbacksAndMessages(null)
+        main.postDelayed({ if (!Voz.active) WakeService.resume() }, 90_000)
+        for (i in tries) {
+            try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) {}
+        }
+        WakeService.resume()
+        try {
+            c.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$PKG")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {}
     }
 }
 

@@ -52,4 +52,14 @@ class VozTest {
         assertEquals(Cmd.PlaySearch("legiao urbana"), p("toca legião urbana"))
         assert(p("qual a previsão do tempo amanhã") is Cmd.Online)
     }
+
+    @Test fun brilhoEModo() {
+        assertEquals(Cmd.Bright(+25, null), p("aumenta o brilho da tela"))
+        assertEquals(Cmd.Bright(-25, null), p("Kia, diminui o brilho"))
+        assertEquals(Cmd.Bright(null, 100), p("brilho no máximo"))
+        assertEquals(Cmd.Bright(null, 40), p("coloca o brilho em 40"))
+        assertEquals(Cmd.Mode(2), p("modo sport"))
+        assertEquals(Cmd.Mode(0), p("muda para o modo eco"))
+        assert(p("qual a temperatura para os próximos 15 dias") is Cmd.Online)
+    }
 }

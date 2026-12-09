@@ -160,6 +160,7 @@ open class TelasTest {
     }
 
     private fun shot(t: Theme, estado: String) {
+        Anim.off = true
         Prefs.init(ctx)
         Ui.init(w, h)
         if (estado == "vazio") vazio() else emUso()
@@ -180,6 +181,29 @@ open class TelasTest {
     @Test fun cards() = shot(Cards, "uso")
     @Test fun hud() = shot(Hud, "uso")
     @Test fun dia() = shot(Dia, "uso")
+
+    @Test fun showroom() = shot(Showroom, "uso")
+    @Test fun estrada() = shot(Estrada, "uso")
+    @Test fun msport() { Prefs.demoMode = 2; shot(MSport, "uso"); Prefs.demoMode = null }
+    @Test fun ambiente() { Prefs.demoMode = 0; shot(Ambiente, "uso"); Prefs.demoMode = null }
+
+    /** Menu de cima, aberto. */
+    @Test fun menuDeCima() {
+        Anim.off = true; Prefs.init(ctx); Ui.init(w, h); emUso()
+        val hh = host(true)
+        val root = FrameLayout(ctx)
+        root.addView(Showroom.build(hh))
+        root.addView(QuickShade(ctx, hh, 0xFF4FA3FF.toInt()) {})
+        paparazzi.snapshot(root, "menu_de_cima_${w}x$h")
+    }
+
+    /** Abertura: o Sorento chegando. */
+    @Test fun abertura() {
+        Anim.off = true; Prefs.init(ctx); Ui.init(w, h)
+        val iv = IntroView(ctx, 0xFFE53945.toInt()) {}
+        for (i in 0 until iv.childCount) { iv.getChildAt(i).alpha = 1f; iv.getChildAt(i).translationX = 0f }
+        paparazzi.snapshot(iv, "abertura_${w}x$h")
+    }
 
     @Test fun cockpitVazio() = shot(Cockpit, "vazio")
     @Test fun cardsVazio() = shot(Cards, "vazio")

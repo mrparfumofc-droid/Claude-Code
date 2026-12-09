@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.content.pm.PackageManager
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -18,7 +19,14 @@ class MainActivity : Activity(), Host {
     companion object {
         /** A tela inicial, quando está na frente (o assistente usa para abrir gaveta, painel...). */
         var current: MainActivity? = null; private set
+        /** A abertura do Sorento passa uma vez por vez que a central liga. */
+        private var introDone = false
     }
+
+    private var intro: IntroView? = null
+    private var shade: QuickShade? = null
+    private var pullY = -1f
+    private var pulling = false
 
     private lateinit var root: FrameLayout
     private var drawer: AppDrawer? = null
@@ -65,6 +73,61 @@ class MainActivity : Activity(), Host {
         else registerReceiver(pkgReceiver, f)
         build()
         extras(intent)
+        if (Prefs.intro && !introDone) {
+            introDone = true
+            val iv = IntroView(this, Themes.byId(Prefs.theme).accent) { intro = null }
+            intro = iv
+            root.addView(iv, FrameLayout.LayoutParams(MATCH, MATCH))
+            root.post { iv.play() }
+        }
+    }
+
+    // ───────── menu de cima (arrastar para baixo) ─────────
+
+    private fun shadeH() = (shade?.panel?.height?.takeIf { it > 0 } ?: u(420)).toFloat()
+
+    private fun openShade(): QuickShade {
+        shade?.let { return it }
+        val q = QuickShade(this, this, Themes.byId(Prefs.theme).accent) {
+            shade?.let { root.removeView(it) }
+            shade = null
+            if (Prefs.rev != builtRev) root.postDelayed({ build() }, 60)
+        }
+        shade = q
+        root.addView(q, FrameLayout.LayoutParams(MATCH, MATCH))
+        q.follow(0f)
+        return q
+    }
+
+    fun closeShade() { shade?.close() }
+
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        if (shade == null || pulling) when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                pulling = false
+                pullY = if (e.y < uf(50) && drawer == null && panel == null && intro == null && !Voz.inActivity) e.y else -1f
+            }
+            MotionEvent.ACTION_MOVE -> if (pullY >= 0) {
+                val dy = e.y - pullY
+                if (!pulling && dy > uf(14)) {
+                    pulling = true
+                    val cancel = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
+                    super.dispatchTouchEvent(cancel); cancel.recycle()
+                    openShade()
+                }
+                if (pulling) { shade?.follow(dy / shadeH()); return true }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (pulling) {
+                    pulling = false
+                    shade?.settle(e.y - pullY > shadeH() * 0.3f)
+                    pullY = -1f
+                    return true
+                }
+                pullY = -1f
+            }
+        }
+        return super.dispatchTouchEvent(e)
     }
 
     override fun onDestroy() {
@@ -110,6 +173,7 @@ class MainActivity : Activity(), Host {
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         if (Voz.inActivity) Voz.stop()
+        closeShade()
         closeDrawer()
         closePanel()
         extras(intent)
@@ -128,6 +192,7 @@ class MainActivity : Activity(), Host {
     @Deprecated("Ainda é o jeito que funciona do Android 6 ao 14")
     override fun onBackPressed() {
         if (Voz.inActivity) { Voz.stop(); return }
+        if (shade != null) { closeShade(); return }
         if (drawer != null) closeDrawer()
         if (panel != null) closePanel()
     }
@@ -139,8 +204,9 @@ class MainActivity : Activity(), Host {
         val wasOpen = drawer != null
         val panelOpen = panel != null
         root.removeAllViews()
-        drawer = null; panel = null
+        drawer = null; panel = null; shade = null; pulling = false
         root.addView(Themes.byId(Prefs.theme).build(this), FrameLayout.LayoutParams(MATCH, MATCH))
+        intro?.let { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
         if (wasOpen) openDrawer()
         if (panelOpen) openPanel()
     }

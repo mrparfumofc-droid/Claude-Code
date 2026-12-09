@@ -79,16 +79,33 @@ class SettingsActivity : Activity() {
             } catch (_: Exception) { Toast.makeText(this, "Esta central não tem essa tela de permissão.", Toast.LENGTH_LONG).show() }
         }
         toggle("Assistente responde falando", "A resposta sai na voz da central", Prefs.voiceReply) { Prefs.voiceReply = it }
+        toggle("Mostrar o texto da conversa", if (Prefs.voiceText) "O que você disse e a resposta aparecem na tela"
+            else "Desligado: só a bolinha aparece. Diga “mostra na tela” quando quiser ver", Prefs.voiceText) { Prefs.voiceText = it; render() }
         toggle("Conversa contínua", "Depois de responder, continua ouvindo. Para com 1 minuto sem falar ou com “tchau”", Prefs.conversa) { Prefs.conversa = it }
+        val gApp = GeminiApp.available(this)
+        toggle("Perguntas no app Gemini", if (!gApp) "O app Gemini não está instalado na central (instale pela Play Store)"
+            else "Sem chave: o Kia faz os comandos do carro e as perguntas abrem o app Gemini já ouvindo", Prefs.geminiApp) { Prefs.geminiApp = it; render() }
         val k = Prefs.geminiKey
-        item("Inteligência online (Gemini)", if (k.isBlank()) "Falta a chave: sem ela o Kia só faz os comandos do carro. Toque para colar ou digitar"
+        if (!Prefs.geminiApp) item("Inteligência online (Gemini)", if (k.isBlank()) "Falta a chave: sem ela o Kia só faz os comandos do carro. Toque para colar ou digitar"
             else "Chave ligada (termina em ${k.takeLast(4)})", if (k.isBlank()) "Colocar" else "Trocar", status = k.isNotBlank()) { askKey() }
-        if (k.isNotBlank()) item("Testar o Gemini", "Confere se a chave e a internet estão funcionando", "Testar") {
+        if (!Prefs.geminiApp && k.isNotBlank()) item("Testar o Gemini", "Confere se a chave e a internet estão funcionando", "Testar") {
             Toast.makeText(this, "Testando…", Toast.LENGTH_SHORT).show()
             Gemini.test { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
         }
 
         section("Tela")
+        val bri = Brilho.can(this)
+        item("Brilho pela voz", if (bri) "Liberado: diga “Kia, aumenta o brilho” ou “brilho no máximo”"
+            else "Libere “Alterar configurações do sistema” para o Kia mudar o brilho em todos os apps", if (bri) "OK" else "Liberar", status = bri) {
+            if (!bri) Brilho.askPermission(this)
+        }
+        item("Modo de condução", "${DriveMode.now.sub}: muda as cores e as luzes do velocímetro", "Trocar") {
+            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Modo de condução")
+                .setItems(DriveMode.values().map { it.sub }.toTypedArray()) { _, i -> Prefs.mode = i; render() }
+                .show()
+        }
+        toggle("Abertura animada", "O Sorento aparece e pisca os faróis ao ligar a central", Prefs.intro) { Prefs.intro = it }
         toggle("Relógio 24 horas", "Mostra 18:30 em vez de 6:30", Prefs.h24) { Prefs.h24 = it }
         toggle("Esconder a barra de status", "Tela cheia, sem a barra de cima do Android", Prefs.hideStatus) { Prefs.hideStatus = it; Screen.prepare(this) }
         item("Velocímetro até", "${Prefs.maxSpeed} km/h", "Mudar") {

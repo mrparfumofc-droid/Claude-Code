@@ -25,6 +25,7 @@ object Weather : Signal() {
 
     fun refresh() {
         val lat = Speed.lat; val lon = Speed.lon
+        if (!lat.isNaN()) Prefs.lastPos = lat to lon
         if (lat.isNaN() || busy || System.currentTimeMillis() - last < 20 * 60_000L) return
         busy = true
         Thread {

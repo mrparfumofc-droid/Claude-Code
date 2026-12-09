@@ -94,7 +94,7 @@ object Sorento : Theme("sorento", "Sorento", "Seu Sorento em destaque, emblema K
 
         val main = c.row(Gravity.NO_GRAVITY)
         val left = c.col()
-        left.addView(CarView(c, CarStyle(glow = acc, floor = alpha(acc, 0x60), tail = 0xFFFF3B3B.toInt())), lin(MATCH, 0, 1f, t = u(6)))
+        left.addView(PhotoCar(c, acc, reflect = true, sweep = true).apply { onTap { flash(2) } }, lin(MATCH, 0, 1f, t = u(6)))
         val stats = c.row(Gravity.CENTER_VERTICAL)
         fun stat(v: View, label: String) = c.col().apply {
             addView(v, lin(WRAP, WRAP))

@@ -170,7 +170,7 @@ object Modular : Theme("modular", "Modular", "Você escolhe o que vai em cada á
             }
             Mod.COMPASS -> CompassView(c, CompassStyle(ring = alpha(acc, 0x88), ticks = alpha(acc, 0x99), text = WH, north = acc, sub = GR, face = 0)).pad(8)
             Mod.CAR -> c.col().apply {
-                val car = CarView(c, CarStyle(glow = acc, floor = alpha(acc, 0x60), tail = 0xFFFF3B3B.toInt()))
+                val car = PhotoCar(c, acc, reflect = true)
                 if (sz == Sz.TALL) {
                     // no alto e estreito, o carro fica no meio com o velocímetro embaixo
                     addView(c.space(), lin(MATCH, 0, 1f))

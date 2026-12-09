@@ -23,6 +23,7 @@ import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Date
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Assistente de voz. Os comandos do carro (música, volume, cor, tema, rota, abrir apps) são
@@ -51,6 +52,10 @@ sealed class Cmd {
     data class Open(val what: String) : Cmd()
     data class PlaySearch(val query: String) : Cmd()
     data class Online(val text: String) : Cmd()
+    /** Brilho: soma [delta] ou põe em [value] (0–100). */
+    data class Bright(val delta: Int?, val value: Int?) : Cmd()
+    data class VolSet(val pct: Int) : Cmd()
+    data class Mode(val mode: Int) : Cmd()
 }
 
 object VoiceCmd {
@@ -113,6 +118,24 @@ object VoiceCmd {
         if (has(n, "proxima", "pula", "pular", "pule", "avanca", "avancar", "passa a musica", "passa essa", "outra musica", "troca a musica", "troca de musica", "muda a musica", "muda de musica", "next")) return Cmd.Next
         if (has(n, "pausa", "pausar", "pause", "para a musica", "parar a musica", "para o som", "desliga o som", "desliga a musica", "para de tocar")) return Cmd.Pause
 
+        if (has(n, "brilho", "claridade", "luminosidade") || has(n, "tela mais clara", "tela mais escura", "clareia a tela", "escurece a tela")) {
+            val num = Regex("""\b(\d{1,3})\b""").find(n)?.groupValues?.get(1)?.toIntOrNull()
+            when {
+                num != null -> return Cmd.Bright(null, num.coerceIn(0, 100))
+                has(n, "maximo", "maxima", "todo", "tudo", "total", "cem") -> return Cmd.Bright(null, 100)
+                has(n, "minimo", "minima") -> return Cmd.Bright(null, 10)
+                has(n, "metade", "meio") -> return Cmd.Bright(null, 50)
+                has(n, "aumenta", "aumentar", "aumente", "sobe", "subir", "mais", "clara", "clareia", "aumentei") -> return Cmd.Bright(+25, null)
+                has(n, "diminui", "diminuir", "diminua", "abaixa", "abaixar", "baixa", "menos", "escura", "escurece", "reduz", "reduzir") -> return Cmd.Bright(-25, null)
+            }
+        }
+
+        if (has(n, "modo")) {
+            if (has(n, "eco", "economico", "economia")) return Cmd.Mode(0)
+            if (has(n, "sport", "esporte", "esportivo", "spot")) return Cmd.Mode(2)
+            if (has(n, "conforto", "normal", "comfort")) return Cmd.Mode(1)
+        }
+
         val vol = has(n, "volume", "som") || has(n, "mais alto", "mais baixo")
         if (vol && has(n, "aumenta", "aumentar", "aumente", "sobe", "subir", "mais alto", "alto")) return Cmd.VolUp
         if (vol && has(n, "abaixa", "abaixar", "abaixe", "diminui", "diminuir", "diminua", "baixa", "baixar", "mais baixo")) return Cmd.VolDown
@@ -167,6 +190,13 @@ object Voice {
             Cmd.Play -> { if (!MediaHub.playing) MediaHub.playPause(c); "Tocando." }
             Cmd.VolUp -> { repeat(2) { am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI) }; "Volume mais alto." }
             Cmd.VolDown -> { repeat(2) { am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI) }; "Volume mais baixo." }
+            is Cmd.Bright -> Brilho.set(c, cmd.value ?: (Brilho.get(c) + (cmd.delta ?: 0)))
+            is Cmd.VolSet -> {
+                val mx = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, (mx * cmd.pct.coerceIn(0, 100) / 100f).roundToInt(), AudioManager.FLAG_SHOW_UI)
+                "Volume em ${cmd.pct} por cento."
+            }
+            is Cmd.Mode -> { Prefs.mode = cmd.mode.coerceIn(0, 2); "Modo ${DriveMode.now.sub}." }
             Cmd.Mute -> { am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI); "Som no mudo." }
             Cmd.Time -> "São " + SimpleDateFormat(if (Prefs.h24) "HH:mm" else "h:mm", BR).format(Date()) + "."
             Cmd.SpeedQ -> "Você está a ${Speed.kmh.toInt()} quilômetros por hora."
@@ -370,6 +400,10 @@ class VoiceOverlay(ctx: Context, accent: Int, compact: Boolean = false, onClose:
     private val status: TextView = ctx.label("Ouvindo…", 15, 0x99FFFFFF.toInt(), Fonts.medium, Gravity.CENTER)
     private val said: TextView = ctx.label("", if (compact) 22 else 28, 0xFFFFFFFF.toInt(), Fonts.light, Gravity.CENTER).apply { maxLines = 2 }
     private val reply: TextView = ctx.label("", if (compact) 17 else 19, accent, Fonts.medium, Gravity.CENTER).apply { maxLines = 3 }
+    private var texts: List<View> = emptyList()
+
+    /** Liga/desliga o texto (no modo discreto só a bolinha aparece). */
+    fun showText(on: Boolean) { texts.forEach { it.visibility = if (on) View.VISIBLE else View.GONE } }
 
     init {
         if (compact) {
@@ -382,6 +416,7 @@ class VoiceOverlay(ctx: Context, accent: Int, compact: Boolean = false, onClose:
             t.addView(said, lin(MATCH, WRAP, t = u(2)))
             t.addView(reply, lin(MATCH, WRAP, t = u(4)))
             card.addView(t, lin(0, WRAP, 1f, l = u(16)))
+            texts = listOf(t)
             card.setOnClickListener { onClose() }
             addView(card, fr(MATCH, WRAP))
         } else {
@@ -394,6 +429,7 @@ class VoiceOverlay(ctx: Context, accent: Int, compact: Boolean = false, onClose:
             card.addView(status, lin(MATCH, WRAP, b = u(14)))
             card.addView(said, lin(MATCH, WRAP, b = u(12)))
             card.addView(reply, lin(MATCH, WRAP, b = u(18)))
+            texts = listOf(status, said, reply)
             card.addView(ctx.label("Diga “Kia” a qualquer hora  ·  “próxima música”  ·  “me leva para casa”  ·  “tchau” encerra",
                 13, 0x66FFFFFF, Fonts.regular, Gravity.CENTER), lin(MATCH, WRAP))
             addView(card, fr(u(640), WRAP, Gravity.CENTER))

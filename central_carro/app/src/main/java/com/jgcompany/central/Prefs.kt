@@ -91,6 +91,32 @@ object Prefs {
         get() = sp.getBoolean("conversa", true)
         set(v) { sp.edit().putBoolean("conversa", v).apply() }
 
+    /** Perguntas vão para o app Gemini da central (sem chave). Desligado: Gemini pela chave da API. */
+    var geminiApp: Boolean
+        get() = sp.getBoolean("gemini_app", true)
+        set(v) { sp.edit().putBoolean("gemini_app", v).apply() }
+
+    /** Mostra na tela o que foi dito e a resposta. Desligado: só a bolinha; texto só quando pedir. */
+    var voiceText: Boolean
+        get() = sp.getBoolean("voice_text", true)
+        set(v) { sp.edit().putBoolean("voice_text", v).apply() }
+
+    /** Modo de condução do visual (DriveMode: 0 Eco, 1 Conforto, 2 Sport). */
+    var mode: Int
+        get() = demoMode ?: sp.getInt("drive_mode", 1)
+        set(v) { sp.edit().putInt("drive_mode", v).apply(); bump() }
+    var demoMode: Int? = null
+
+    /** Animação do Sorento ao ligar a central. */
+    var intro: Boolean
+        get() = sp.getBoolean("intro", true)
+        set(v) { sp.edit().putBoolean("intro", v).apply() }
+
+    /** Última posição conhecida (para a previsão do tempo sem GPS). */
+    var lastPos: Pair<Double, Double>?
+        get() = if (sp.contains("lat")) sp.getFloat("lat", 0f).toDouble() to sp.getFloat("lon", 0f).toDouble() else null
+        set(v) { if (v != null) try { sp.edit().apply { putFloat("lat", v.first.toFloat()); putFloat("lon", v.second.toFloat()) }.apply() } catch (_: Exception) {} }
+
     fun fn(f: Func): String? = sp.getString(f.prefKey, null)
     fun setFn(f: Func, key: String?) {
         sp.edit().putString(f.prefKey, key).apply(); bump()

@@ -80,7 +80,14 @@ object Gemini {
             val r = try {
                 val req = JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user")
                     .put("parts", JSONArray().put(JSONObject().put("text", "Responda só: ok")))))
-                call(req); "Gemini funcionando. Pode perguntar."
+                call(req)
+                val busca = try {
+                    call(JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", "Qual a cotação do dólar hoje? Responda curto.")))))
+                        .put("tools", JSONArray().put(JSONObject().put("googleSearch", JSONObject()))))
+                    "pesquisa no Google ok"
+                } catch (e: Exception) { "pesquisa no Google bloqueada (${e.message})" }
+                val tempo = try { Tempo.forecast(1, if (Speed.lat.isNaN() && Prefs.lastPos == null) "Brasília" else null); "previsão do tempo ok" } catch (e: Exception) { "previsão do tempo falhou (${e.message})" }
+                "Gemini funcionando: $busca, $tempo."
             } catch (e: Exception) { errorText(e) }
             main.post { done(r) }
         }.start()
@@ -110,7 +117,9 @@ object Gemini {
                 val name = fc.optString("name")
                 val args = fc.optJSONObject("args") ?: JSONObject()
                 if (name == "encerrar_conversa") end = true
-                val result = if (name == "pesquisar_na_internet") search(c, args.optString("pergunta")) else onMain { try { act(h, name, args) } catch (e: Exception) { "Falhou: ${e.message}" } }
+                val result = if (name == "pesquisar_na_internet") search(c, args.optString("pergunta"))
+                    else if (name == "previsao_do_tempo") try { Tempo.forecast(args.optInt("dias", 1), args.optString("cidade")) } catch (e: Exception) { "A previsão do tempo falhou (${e.message})." }
+                    else onMain { try { act(h, name, args) } catch (e: Exception) { "Falhou: ${e.message}" } }
                 val fr = JSONObject().put("name", name).put("response", JSONObject().put("resultado", result))
                 if (fc.has("id")) fr.put("id", fc.getString("id"))
                 answers.put(JSONObject().put("functionResponse", fr))
@@ -133,8 +142,8 @@ object Gemini {
         (0 until ps.length()).joinToString(" ") { ps.getJSONObject(it).optString("text") }.trim()
     } catch (e: Exception) {
         if ((e.message ?: "").startsWith("HTTP 429"))
-            "A pesquisa no Google não está liberada nesta chave (precisa ativar o faturamento no Google AI Studio). Responda com o que você já sabe e avise que pode estar desatualizado."
-        else "A pesquisa falhou (${e.message}). Responda com o que você já sabe e avise que pode estar desatualizado."
+            "A pesquisa no Google atingiu o limite grátis desta chave agora. Diga isso em uma frase e responda com o que você sabe, avisando que pode estar desatualizado."
+        else "A pesquisa no Google falhou (${e.message}). Diga isso em uma frase e responda com o que você sabe."
     }
 
     private fun call(req: JSONObject): JSONObject {
@@ -182,12 +191,14 @@ object Gemini {
 Você é a Kia, assistente de voz da central multimídia JG Central, num Kia Sorento 2016 V6 (central TS18 Android 12, tela de 10" 1024x600).
 O motorista fala com você pelo microfone enquanto dirige; o texto vem do reconhecimento de voz e pode ter palavras trocadas, entenda pelo sentido. Responda em português do Brasil, como fala, em 1 a 3 frases curtas.
 Nada de markdown, listas, emojis ou links: o texto vira voz. Números e unidades por extenso quando ajudar a fala.
-Quando o pedido for uma ação no carro, use a ferramenta certa e confirme em poucas palavras o que fez.
-Para fatos atuais (preços, notícias, clima, trânsito, horários, resultados), use pesquisar_na_internet antes de responder.
+Você TEM internet e ferramentas. Quando pedirem algo que uma ferramenta faz (brilho, volume, música, tema, equalizador, abrir app, rota, modo de condução), EXECUTE com a ferramenta e só confirme em poucas palavras. Nunca ensine o caminho, nunca diga onde fica a configuração e nunca pergunte se pode fazer: faça.
+Clima, temperatura, chuva ou previsão (até 16 dias): use previsao_do_tempo e responda com os números reais; para vários dias resuma (mínima e máxima do período, dias de chuva).
+Outros fatos atuais (preços, notícias, trânsito, horários, resultados de jogos): use pesquisar_na_internet antes de responder.
+Nunca diga que está sem internet ou offline. Se uma ferramenta falhar, diga exatamente o que falhou.
 Se pedirem para ajustar o som "da melhor forma", escolha a curva pelo estilo de música e pelo carro (SUV grande, cabine com ruído de rodagem) e explique em uma frase.
 O ar-condicionado e outras funções do CAN não são controláveis por app: diga isso com gentileza e ofereça abrir a tela do ar.
 Use encerrar_conversa quando o motorista se despedir ou disser que não precisa de mais nada.
-Estado agora: ${today()}. Tema ${t.name}, cor $cor. Velocidade ${Speed.kmh.roundToInt()} km/h. Música ${if (MediaHub.playing) "tocando" else "parada"}.
+Estado agora: ${today()}. Brilho da tela ${Brilho.get(c)}%. Modo ${DriveMode.now.sub}. Tema ${t.name}, cor $cor. Velocidade ${Speed.kmh.roundToInt()} km/h. Música ${if (MediaHub.playing) "tocando" else "parada"}.
 Equalizador: bandas $eqBands, de -${Eq.rangeDb} a +${Eq.rangeDb} dB; curvas prontas: ${Eq.presets.joinToString { it.first }}.
 """.trim()
     }
@@ -203,6 +214,14 @@ Equalizador: bandas $eqBands, de -${Eq.rangeDb} a +${Eq.rangeDb} dB; curvas pron
         val f = JSONArray()
             .put(fn("musica", "Controla a música que está tocando.", JSONObject().put("acao", str("o que fazer", listOf("proxima", "anterior", "pausar", "tocar"))), listOf("acao")))
             .put(fn("tocar_musica", "Procura e toca uma música, artista, álbum ou playlist no app de música.", JSONObject().put("busca", str("o que tocar")), listOf("busca")))
+            .put(fn("brilho_da_tela", "Muda o brilho da tela da central.",
+                JSONObject().put("acao", str("o que fazer", listOf("aumentar", "diminuir", "maximo", "minimo", "definir")))
+                    .put("porcentagem", JSONObject().put("type", "integer").put("description", "0 a 100, só com acao=definir")), listOf("acao")))
+            .put(fn("previsao_do_tempo", "Previsão do tempo real (temperatura mínima e máxima, chuva) para hoje e até 16 dias, onde o carro está ou numa cidade.",
+                JSONObject().put("dias", JSONObject().put("type", "integer").put("description", "quantos dias, de 1 a 16 (hoje = 1)"))
+                    .put("cidade", str("cidade, se o motorista falou uma; vazio = onde o carro está")), listOf("dias")))
+            .put(fn("volume_nivel", "Põe o volume num nível exato.", JSONObject().put("porcentagem", JSONObject().put("type", "integer").put("description", "0 a 100")), listOf("porcentagem")))
+            .put(fn("modo_conducao", "Muda o modo de condução do painel (cores e luzes do velocímetro).", JSONObject().put("modo", str("modo", listOf("eco", "conforto", "sport"))), listOf("modo")))
             .put(fn("volume", "Muda o volume do som.", JSONObject().put("acao", str("o que fazer", listOf("aumentar", "diminuir", "mudo"))), listOf("acao")))
             .put(fn("ajustar_equalizador", "Ajusta o equalizador e o reforço de graves (vale para todos os apps de som).",
                 JSONObject()
@@ -228,6 +247,12 @@ Equalizador: bandas $eqBands, de -${Eq.rangeDb} a +${Eq.rangeDb} dB; curvas pron
         return when (name) {
             "musica" -> Voice.run(h, when (a.optString("acao")) { "proxima" -> Cmd.Next; "anterior" -> Cmd.Prev; "pausar" -> Cmd.Pause; else -> Cmd.Play })
             "tocar_musica" -> Voice.run(h, Cmd.PlaySearch(a.optString("busca")))
+            "brilho_da_tela" -> Voice.run(h, when (a.optString("acao")) {
+                "aumentar" -> Cmd.Bright(+25, null); "diminuir" -> Cmd.Bright(-25, null); "maximo" -> Cmd.Bright(null, 100); "minimo" -> Cmd.Bright(null, 10)
+                else -> Cmd.Bright(null, a.optInt("porcentagem", 60))
+            })
+            "volume_nivel" -> Voice.run(h, Cmd.VolSet(a.optInt("porcentagem", 50)))
+            "modo_conducao" -> Voice.run(h, Cmd.Mode(when (a.optString("modo")) { "eco" -> 0; "sport" -> 2; else -> 1 }))
             "volume" -> Voice.run(h, when (a.optString("acao")) { "aumentar" -> Cmd.VolUp; "diminuir" -> Cmd.VolDown; else -> Cmd.Mute })
             "ajustar_equalizador" -> {
                 val arr = a.optJSONArray("bandas_db") ?: JSONArray()
