@@ -62,9 +62,14 @@ type Linha = {
   local: string;
   itens: string;
   sku: string;
+  prods: Item[];
   qtd: number;
   pagto: string;
 };
+// item do pedido, para "mais vendidos": nome, SKU, quantidade e valor total do item
+type Item = { n: string; s: string; q: number; v: number };
+const itensDe = (prods: { nome: string; sku: string; qtd: number; valor: number }[]): Item[] =>
+  prods.map((p) => ({ n: p.nome, s: p.sku, q: p.qtd, v: Math.round(p.valor * 100) / 100 }));
 
 // "2x SKU-A + 1x SKU-B" (só dos itens que têm SKU cadastrado)
 const listaSku = (prods: { sku: string; qtd: number }[]) =>
@@ -143,7 +148,7 @@ async function syncML(l: Loja): Promise<{ itens: Linha[]; uid: number }> {
     const vivos = os.filter((o) => st(o) !== "cancelado");
     const usar = vivos.length ? vivos : os;
     const status = !vivos.length ? "cancelado" : vivos.some((o) => st(o) === "aprovado") ? "aprovado" : "aguardando";
-    const prods = usar.flatMap((o) => (o.order_items ?? []).map((i: Qualquer) => ({ nome: String(i.item?.title ?? ""), sku: String(i.item?.seller_sku ?? "").trim(), qtd: Number(i.quantity) || 1 })));
+    const prods = usar.flatMap((o) => (o.order_items ?? []).map((i: Qualquer) => ({ nome: String(i.item?.title ?? ""), sku: String(i.item?.seller_sku ?? "").trim(), qtd: Number(i.quantity) || 1, valor: (Number(i.unit_price) || 0) * (Number(i.quantity) || 1) })));
     const pg = usar.flatMap((o) => o.payments ?? []).find((p: Qualquer) => p.status === "approved") ?? (usar[0].payments ?? [])[0];
     itens.push({
       id: chave,
@@ -154,6 +159,7 @@ async function syncML(l: Loja): Promise<{ itens: Linha[]; uid: number }> {
       local: "",
       itens: corta(prods.map((p) => `${p.qtd}x ${p.nome}`).join(" + "), 140),
       sku: listaSku(prods),
+      prods: itensDe(prods),
       qtd: prods.reduce((s, p) => s + p.qtd, 0) || 1,
       pagto: pg ? (PG_ML[pg.payment_type] ?? "") : "",
     });
@@ -210,13 +216,14 @@ function linhaWbuy(p: Qualquer): Linha {
     : "aguardando";
   const c = p.cliente ?? {};
   // na wBuy o tamanho (5ml, 100ml, S/C) vem separado do nome; o SKU é o "código de estoque" (só a Royal Niche preenche)
-  const prods: { nome: string; sku: string; qtd: number }[] = (p.produtos ?? []).map((x: Qualquer) => {
+  const prods: { nome: string; sku: string; qtd: number; valor: number }[] = (p.produtos ?? []).map((x: Qualquer) => {
     const nome = limpo(x.produto);
     const tam = limpo(x.variacaoValor || x.cor);
     return {
       nome: tam && !nome.toLowerCase().includes(tam.toLowerCase()) ? `${nome} (${tam})` : nome,
       sku: limpo(x.cod_estoque),
       qtd: Number(x.qtd) || 1,
+      valor: (Number(x.valor) || 0) * (Number(x.qtd) || 1),
     };
   });
   const cidade = limpo(c.cidade);
@@ -229,6 +236,7 @@ function linhaWbuy(p: Qualquer): Linha {
     local: cidade && c.uf ? `${cidade}/${c.uf}` : cidade,
     itens: corta(prods.map((x) => `${x.qtd}x ${x.nome}`).join(" + "), 140),
     sku: listaSku(prods),
+    prods: itensDe(prods),
     qtd: prods.reduce((s, x) => s + x.qtd, 0) || 1,
     pagto: limpo(p.pagamento?.tipo),
   };

@@ -3,6 +3,12 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    // Fotos das telas no PC, sem emulador (só nos testes; não entra no APK)
+    id("app.cash.paparazzi") version "1.3.5"
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
 }
 
 val keyProps = Properties()

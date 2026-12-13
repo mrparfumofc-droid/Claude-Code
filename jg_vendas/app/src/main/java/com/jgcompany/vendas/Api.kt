@@ -13,7 +13,7 @@ data class Loja(
     val id: String,
     val nome: String,
     val curto: String,
-    val apelido: String,
+    val canal: String,
     val ok: Boolean,
     val ligada: Boolean,
     val atrasoS: Int,
@@ -21,7 +21,9 @@ data class Loja(
 
 data class Soma(val valor: Double, val pedidos: Int)
 
-data class Janela(val total: Soma, val anterior: Soma, val porLoja: Map<String, Soma>)
+data class TopItem(val nome: String, val qtd: Int, val valor: Double)
+
+data class Janela(val total: Soma, val anterior: Soma, val porLoja: Map<String, Soma>, val top: List<TopItem>)
 
 data class Dia(val data: String, val valor: Double, val pedidos: Int)
 
@@ -39,7 +41,7 @@ data class Venda(
     val ev: Long,
 )
 
-data class Resumo(
+class Resumo(
     val agora: String,
     val ev: Long,
     val lojas: List<Loja>,
@@ -48,7 +50,7 @@ data class Resumo(
     val horasOntem: DoubleArray,
     val dias: List<Dia>,
     val aguardando: Soma,
-    val ultimas: List<Venda>,
+    val ultima: Venda?,
 )
 
 data class Novidades(val ev: Long, val hoje: Soma, val novos: List<Venda>)
@@ -119,7 +121,7 @@ object Api {
         return r
     }
 
-    private fun pedir(codigo: String, consulta: String, esperaMs: Int): JSONObject {
+    private fun pedir(codigo: String, consulta: String, esperaMs: Int): String {
         val con = URL(URL_VENDAS + consulta).openConnection() as HttpURLConnection
         try {
             con.connectTimeout = 15000
@@ -134,15 +136,18 @@ object Api {
             if (status != 200) {
                 throw RuntimeException("Erro $status")
             }
-            return JSONObject(con.inputStream.bufferedReader().use { it.readText() })
+            return con.inputStream.bufferedReader().use { it.readText() }
         } finally {
             con.disconnect()
         }
     }
 
-    /** Painel completo. Lança CodigoInvalido se o código não for aceito. */
-    fun resumo(codigo: String): Resumo {
-        val j = pedir(codigo, "", 25000)
+    /** Painel completo, como texto (para guardar e abrir o app já com os últimos números). */
+    fun resumoTexto(codigo: String): String = pedir(codigo, "", 25000)
+
+    /** Lê o texto do painel. Lança exceção se o texto estiver quebrado. */
+    fun lerResumo(texto: String): Resumo {
+        val j = JSONObject(texto)
         val lojas = ArrayList<Loja>()
         val la = j.optJSONArray("lojas")
         if (la != null) {
@@ -153,7 +158,7 @@ object Api {
                         id = s(o, "id"),
                         nome = s(o, "nome"),
                         curto = s(o, "curto"),
-                        apelido = s(o, "apelido"),
+                        canal = s(o, "canal"),
                         ok = o.optBoolean("ok", false),
                         ligada = o.optBoolean("ligada", false),
                         atrasoS = if (o.isNull("atraso_s")) -1 else o.optInt("atraso_s", -1),
@@ -173,7 +178,15 @@ object Api {
                         porLoja[id] = soma(pl.optJSONObject(id))
                     }
                 }
-                janelas[k] = Janela(soma(o), soma(o.optJSONObject("ant")), porLoja)
+                val top = ArrayList<TopItem>()
+                val ta = o.optJSONArray("top")
+                if (ta != null) {
+                    for (i in 0 until ta.length()) {
+                        val t = ta.getJSONObject(i)
+                        top.add(TopItem(s(t, "nome"), t.optInt("qtd", 0), t.optDouble("valor", 0.0)))
+                    }
+                }
+                janelas[k] = Janela(soma(o), soma(o.optJSONObject("ant")), porLoja, top)
             }
         }
         val dias = ArrayList<Dia>()
@@ -194,7 +207,7 @@ object Api {
             horasOntem = numeros(horas?.optJSONArray("ontem")),
             dias = dias,
             aguardando = soma(j.optJSONObject("aguardando")),
-            ultimas = vendas(j.optJSONArray("ultimas")),
+            ultima = vendas(j.optJSONArray("ultimas")).firstOrNull(),
         )
     }
 
@@ -203,7 +216,7 @@ object Api {
      * até aparecer venda nova (ou o tempo acabar): é isso que acorda o celular na hora.
      */
     fun novidades(codigo: String, desde: Long, esperaS: Int): Novidades {
-        val j = pedir(codigo, "?desde=$desde&espera=$esperaS", (esperaS + 25) * 1000)
+        val j = JSONObject(pedir(codigo, "?desde=$desde&espera=$esperaS", (esperaS + 25) * 1000))
         return Novidades(j.optLong("ev", 0L), soma(j.optJSONObject("hoje")), vendas(j.optJSONArray("novos")))
     }
 }

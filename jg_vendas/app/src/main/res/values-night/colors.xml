@@ -1,18 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#111411</color>
-    <color name="surface">#191D19</color>
-    <color name="surface2">#1E231F</color>
-    <color name="line">#2A302B</color>
-    <color name="ink">#ECEFEA</color>
-    <color name="ink2">#BEC5BC</color>
-    <color name="ink3">#98A197</color>
-    <color name="accent">#43C294</color>
+    <color name="bg">#0B0E0C</color>
+    <color name="surface">#141915</color>
+    <color name="chip">#2B352E</color>
+    <color name="surface2">#1C231E</color>
+    <color name="line">#262E28</color>
+    <color name="ink">#EEF1EC</color>
+    <color name="ink2">#BAC2B8</color>
+    <color name="ink3">#8F988D</color>
+    <color name="accent">#4CC79A</color>
     <color name="accent_ink">#062218</color>
     <color name="accent_soft">#15332A</color>
     <color name="neg">#F0867D</color>
     <color name="warn">#E7B454</color>
-    <color name="barra">#3F4840</color>
+    <color name="warn_soft">#352A10</color>
+    <color name="barra">#38423B</color>
+    <color name="hero1">#1A4131</color>
+    <color name="hero2">#0E241A</color>
     <color name="conta1">#3987E5</color>
     <color name="conta2">#D95926</color>
     <color name="conta3">#199E70</color>

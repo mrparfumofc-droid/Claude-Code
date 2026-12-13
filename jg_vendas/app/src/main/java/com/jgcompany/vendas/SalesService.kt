@@ -147,14 +147,20 @@ class SalesService : Service() {
     private fun conferirVersao() {
         val nova = Updater.procurar(this, false) ?: return
         val prefs = Api.prefs(this)
-        if (prefs.getLong("upd_tentou", 0L) == nova.numero) {
+        val agora = System.currentTimeMillis()
+        if (prefs.getLong("upd_tentou", 0L) != nova.numero) {
+            // primeira vez que vê esta versão: tenta instalar sozinho (uma vez só)
+            prefs.edit().putLong("upd_tentou", nova.numero).putLong("upd_tentou_em", agora).apply()
+            if (Build.VERSION.SDK_INT >= 31) {
+                Updater.instalarSemTela(this, Updater.baixar(this, nova, null))
+            }
             return
         }
-        prefs.edit().putLong("upd_tentou", nova.numero).apply()
-        if (Build.VERSION.SDK_INT >= 31) {
-            Updater.baixarEInstalar(this, nova)
-        } else {
-            Updater.avisar(this)
+        // se alguns minutos depois o app continua na versão antiga, a instalação sozinha não passou:
+        // avisa uma vez para abrir o app e tocar em Atualizar
+        if (prefs.getLong("upd_avisado", 0L) != nova.numero && agora - prefs.getLong("upd_tentou_em", 0L) > 3L * 60L * 1000L) {
+            prefs.edit().putLong("upd_avisado", nova.numero).apply()
+            Updater.avisar(this, nova)
         }
     }
 

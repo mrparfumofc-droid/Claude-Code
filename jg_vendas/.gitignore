@@ -3,3 +3,4 @@ key.properties
 build/
 .gradle/
 local.properties
+app/src/test/snapshots/
