@@ -82,12 +82,21 @@ object Updater {
 
     fun pasta(ctx: Context): File = File(ctx.cacheDir, "atualizacao")
 
-    /** Baixa o APK para a pasta de atualização do app. [andamento] recebe de 0 a 100. */
+    /**
+     * Baixa o APK para a pasta de atualização do app. [andamento] recebe de 0 a 100.
+     * Um download por vez (a tela e o serviço podem pedir juntos); o que já está completo é reaproveitado.
+     */
+    @Synchronized
     fun baixar(ctx: Context, v: NovaVersao, andamento: ((Int) -> Unit)?): File {
         val dir = pasta(ctx)
         dir.mkdirs()
-        dir.listFiles()?.forEach { it.delete() }
         val destino = File(dir, "jg-vendas-" + v.numero + ".apk")
+        val completo = File(dir, destino.name + ".ok")
+        if (destino.isFile && completo.isFile) {
+            andamento?.invoke(100)
+            return destino
+        }
+        dir.listFiles()?.forEach { it.delete() }
         val con = URL(v.url).openConnection() as HttpURLConnection
         con.connectTimeout = 20000
         con.readTimeout = 60000
@@ -124,6 +133,7 @@ object Updater {
                 destino.delete()
                 throw RuntimeException("Arquivo incompleto")
             }
+            completo.writeText(lido.toString())
             return destino
         } finally {
             con.disconnect()

@@ -109,6 +109,15 @@ class PainelView(ctx: Context, private val ui: Ui) : ScrollView(ctx) {
         cartaoTop.addView(vTop, ui.lp(Ui.MATCH, Ui.WRAP, 6))
         col.addView(cartaoTop, ui.lp(Ui.MATCH, Ui.WRAP, 12))
 
+        // antes dos primeiros números chegarem
+        vRotulo.text = "Faturamento de hoje"
+        vTotal.text = "—"
+        vPedidos.text = "—"
+        vTicket.text = "—"
+        vTerceiroRotulo.text = "Aguardando"
+        vTerceiro.text = "—"
+        vGrafTitulo.text = "Ritmo de hoje"
+
         val versao = try {
             ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
         } catch (_: Exception) {
