@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#12403C">
+<title>Liz Vendas</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <main id="telas"></main>
+  <nav id="menu" aria-label="Menu">
+    <button data-aba="home" class="on"><svg viewBox="0 0 24 24"><path d="M3.5 10.6 12 3.8l8.5 6.8V20a1 1 0 0 1-1 1h-5v-6.2h-5V21h-5a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
+    <button data-aba="pedidos"><svg viewBox="0 0 24 24"><path d="M6 3h12l1.6 3.2V20a1 1 0 0 1-1 1H5.4a1 1 0 0 1-1-1V6.2zM4.6 7h14.8M9 11h6"/></svg><span>Pedidos</span><i id="badge-ped"></i></button>
+    <button data-aba="produtos"><svg viewBox="0 0 24 24"><path d="M9 3h6v3.4l2.6 2.4c.6.6 1 1.4 1 2.3V20a1 1 0 0 1-1 1H6.4a1 1 0 0 1-1-1v-8.9c0-.9.4-1.7 1-2.3L9 6.4zM9 6.4h6M5.4 14h13.2"/></svg><span>Produtos</span></button>
+    <button data-aba="clientes"><svg viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.6"/><path d="M2.8 20.5c.6-3.6 3.4-5.8 6.7-5.8s6.1 2.2 6.7 5.8M15.8 4.6a3.5 3.5 0 0 1 0 6.8M18.2 14.9c1.7.8 2.8 2.6 3.1 5.6"/></svg><span>Clientes</span></button>
+    <button data-aba="ferramentas"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="3.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="3.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>Ferramentas</span></button>
+  </nav>
+  <div id="pilha"></div>
+  <div id="folha-fundo"></div>
+  <div id="folha"></div>
+  <div id="aviso"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

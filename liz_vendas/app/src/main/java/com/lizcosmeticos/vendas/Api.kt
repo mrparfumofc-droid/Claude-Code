@@ -2,6 +2,7 @@ package com.lizcosmeticos.vendas
 
 import android.content.Context
 import org.json.JSONObject
+import android.os.Build
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.NumberFormat
@@ -41,6 +42,57 @@ object Api {
 
     fun salvarCodigo(ctx: Context, codigo: String) {
         prefs(ctx).edit().putString("codigo", codigo).apply()
+    }
+
+    /* ───── API 2.0 (app completo): chave do aparelho trocada pelo código ───── */
+    private const val BASE2 = "https://lizcosmeticos.com/wp-json/lizp/v1/app2/"
+
+    fun token(ctx: Context): String = prefs(ctx).getString("token", "") ?: ""
+
+    fun salvarToken(ctx: Context, t: String) {
+        prefs(ctx).edit().putString("token", t).apply()
+    }
+
+    /** Faz uma chamada à API 2.0. Devolve (status HTTP, corpo). Status 0 = sem internet. */
+    fun chamar(token: String, metodo: String, caminho: String, corpo: String): Pair<Int, String> {
+        val sep = if (caminho.contains("?")) "&" else "?"
+        val url = BASE2 + caminho + (if (metodo == "GET") sep + "_t=" + System.currentTimeMillis() else "")
+        return enviar(url, metodo, corpo, token)
+    }
+
+    /** Troca o código de 10 letras por uma chave só deste celular. */
+    fun parear(codigo: String): Pair<Int, String> {
+        val corpo = JSONObject().put("codigo", codigo).put("aparelho", Build.MANUFACTURER + " " + Build.MODEL).toString()
+        return enviar(BASE2 + "parear", "POST", corpo, "")
+    }
+
+    private fun enviar(url: String, metodo: String, corpo: String, token: String): Pair<Int, String> {
+        var con: HttpURLConnection? = null
+        return try {
+            con = URL(url).openConnection() as HttpURLConnection
+            con.connectTimeout = 15000
+            con.readTimeout = 30000
+            con.requestMethod = metodo
+            con.setRequestProperty("Accept", "application/json")
+            con.setRequestProperty("Cache-Control", "no-cache")
+            con.setRequestProperty("User-Agent", "LizVendas/2 (Android)")
+            if (token.isNotEmpty()) {
+                con.setRequestProperty("X-Liz-Token", token)
+            }
+            if (metodo == "POST") {
+                con.doOutput = true
+                con.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                con.outputStream.use { it.write((if (corpo.isEmpty()) "{}" else corpo).toByteArray(Charsets.UTF_8)) }
+            }
+            val st = con.responseCode
+            val stream = if (st >= 400) con.errorStream else con.inputStream
+            val txt = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+            Pair(st, txt)
+        } catch (e: Exception) {
+            Pair(0, "")
+        } finally {
+            con?.disconnect()
+        }
     }
 
     fun reais(v: Double): String = NumberFormat.getCurrencyInstance(Locale("pt", "BR")).format(v)
