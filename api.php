@@ -165,11 +165,11 @@ function produto_publico($p, $marcas, $reservas, $cfgLoja){
     'dataEntrada' => $p['dataEntrada'] ?? ''
   ];
 }
-/* ---------- importação inicial das peças do Instagram (roda uma única vez) ---------- */
+/* ---------- importação das peças do Instagram (cada versão roda uma única vez) ---------- */
 function aplicar_seed(){
   global $BASE;
-  $arq = __DIR__ . '/seed/seed.php'; $feito = "$BASE/seed_ig_v1.done";
-  if (file_exists($feito) || !file_exists($arq)) return;
+  $arq = __DIR__ . '/seed/seed.php'; if (!file_exists($arq)) return;
+  $feito = "$BASE/seed_ig_v2.done"; if (file_exists($feito)) return;
   com_trava(function() use ($arq, $feito) {
     global $BASE, $F_DB;
     if (file_exists($feito)) return;
@@ -177,30 +177,40 @@ function aplicar_seed(){
     $db = db(); $d = is_array($db['dados'] ?? null) ? $db['dados'] : [];
     foreach (['fornecedores', 'marcas', 'produtos', 'clientes', 'movimentacoes', 'vendas', 'custos'] as $k) { if (!isset($d[$k]) || !is_array($d[$k])) $d[$k] = []; }
     if (!isset($d['config']) || !is_array($d['config'])) $d['config'] = [];
-    $ja = []; $marcas = []; $maxId = 900000;
-    foreach ($d['produtos'] as $p) { if (!empty($p['origem'])) $ja[$p['origem']] = 1; if (is_numeric($p['id'] ?? null) && $p['id'] > 900000 && $p['id'] < 999999) $maxId = max($maxId, (int)$p['id']); }
-    foreach ($d['marcas'] as $m) { $marcas[mb_strtolower($m['nome'] ?? '')] = $m['id']; $maxId = (is_numeric($m['id'] ?? null) && $m['id'] > 900000 && $m['id'] < 999999) ? max($maxId, (int)$m['id']) : $maxId; }
-    $n = (int)($d['contadorProduto'] ?? 1); $novos = 0;
+    $idx = []; $marcas = []; $maxId = 900000;
+    foreach ($d['produtos'] as $i => $p) { if (!empty($p['origem'])) $idx[$p['origem']] = $i; if (is_numeric($p['id'] ?? null) && $p['id'] > 900000 && $p['id'] < 999999) $maxId = max($maxId, (int)$p['id']); }
+    foreach ($d['marcas'] as $m) { $marcas[mb_strtolower($m['nome'] ?? '')] = $m['id']; if (is_numeric($m['id'] ?? null) && $m['id'] > 900000 && $m['id'] < 999999) $maxId = max($maxId, (int)$m['id']); }
+    $n = (int)($d['contadorProduto'] ?? 1); $novos = 0; $atual = 0; $agora = date('c');
     foreach ($seed as $it) {
-      $org = 'ig:' . $it['ig']; if (isset($ja[$org])) continue;
+      $org = 'ig:' . $it['ig'];
       $mid = null;
       if ($it['marca'] !== '') { $k = mb_strtolower($it['marca']); if (!isset($marcas[$k])) { $marcas[$k] = ++$maxId; $d['marcas'][] = ['id' => $marcas[$k], 'nome' => $it['marca'], 'segmento' => 'Grife']; } $mid = $marcas[$k]; }
       $fotos = [];
       foreach ($it['fotos'] as $f) { $dst = 'ig_' . preg_replace('/[^A-Za-z0-9_.-]/', '', $f); if (file_exists("$BASE/fotos/$dst") || @copy(__DIR__ . "/seed/fotos/$f", "$BASE/fotos/$dst")) $fotos[] = $dst; }
-      $sku = 'TEAR-' . str_pad((string)$n, 4, '0', STR_PAD_LEFT);
-      $d['produtos'][] = ['id' => ++$maxId, 'origem' => $org, 'nome' => $it['nome'], 'sku' => $sku, 'codigo' => $sku, 'categoria' => $it['categoria'], 'variacoes' => $it['tam'],
-        'marcaId' => $mid, 'estado' => $it['estado'], 'cor' => $it['cor'], 'material' => $it['material'], 'epoca' => '', 'tags' => '', 'descricao' => $it['desc'],
-        'medidas' => $it['medidas'] ?: new stdClass(), 'precoVenda' => 99.9, 'precoPromo' => 0, 'precoCusto' => 0, 'estoque' => 1, 'status' => '', 'fotos' => $fotos,
-        'dataEntrada' => $it['data'], 'criadoEm' => date('c'), 'atualizadoEm' => date('c'), 'publicarWhatsapp' => true, 'canais' => ['whatsapp' => true, 'site' => true, 'instagram' => true],
-        'instagramUrl' => strpos($it['ig'], 'local-') === 0 ? '' : 'https://www.instagram.com/p/' . $it['ig'] . '/'];
-      $n++; $novos++;
+      $campos = ['nome' => $it['nome'], 'categoria' => $it['categoria'], 'variacoes' => $it['tam'], 'marcaId' => $mid, 'estado' => $it['estado'], 'cor' => $it['cor'],
+        'material' => $it['material'], 'descricao' => $it['desc'], 'medidas' => $it['medidas'] ?: new stdClass(), 'dataEntrada' => $it['data'],
+        'instagramUrl' => 'https://www.instagram.com/p/' . $it['ig'] . '/'];
+      $pos = $idx[$org] ?? null;
+      if ($pos === null && !empty($it['era'])) { $pos = $idx['ig:' . $it['era']] ?? null; }
+      if ($pos !== null) {
+        $p = $d['produtos'][$pos];
+        $proprias = array_values(array_filter((array)($p['fotos'] ?? []), function($x){ return strpos($x, 'ig_') !== 0; }));
+        $p = array_merge($p, $campos); $p['origem'] = $org; $p['fotos'] = $proprias ?: $fotos;
+        if (!empty($it['vendida']) && (int)($p['estoque'] ?? 0) > 0 && empty($p['seedV2'])) { $p['estoque'] = 0; $p['vendidaEm'] = $agora; }
+        $p['seedV2'] = true; $p['atualizadoEm'] = $agora; $d['produtos'][$pos] = $p; $atual++;
+      } else {
+        $sku = 'TEAR-' . str_pad((string)$n, 4, '0', STR_PAD_LEFT);
+        $d['produtos'][] = array_merge(['id' => ++$maxId, 'origem' => $org, 'sku' => $sku, 'codigo' => $sku, 'epoca' => '', 'tags' => '',
+          'precoVenda' => 99.9, 'precoPromo' => 0, 'precoCusto' => 0, 'estoque' => empty($it['vendida']) ? 1 : 0, 'status' => '', 'fotos' => $fotos, 'seedV2' => true,
+          'criadoEm' => $agora, 'atualizadoEm' => $agora, 'vendidaEm' => empty($it['vendida']) ? null : $agora,
+          'publicarWhatsapp' => true, 'canais' => ['whatsapp' => true, 'site' => true, 'instagram' => true]], $campos);
+        $n++; $novos++;
+      }
     }
-    if ($novos) {
-      $d['contadorProduto'] = $n;
-      if (file_exists($F_DB)) @copy($F_DB, "$BASE/backups/db-" . date('Ymd-His') . '-v' . (int)($db['versao'] ?? 0) . '.json');
-      if (!gravar_json($F_DB, ['versao' => (int)($db['versao'] ?? 0) + 1, 'atualizadoEm' => date('c'), 'aparelho' => 'Importação do Instagram', 'dados' => $d])) return;
-    }
-    @file_put_contents($feito, date('c') . " $novos pecas\n");
+    $d['contadorProduto'] = $n;
+    if (file_exists($F_DB)) @copy($F_DB, "$BASE/backups/db-" . date('Ymd-His') . '-v' . (int)($db['versao'] ?? 0) . '.json');
+    if (!gravar_json($F_DB, ['versao' => (int)($db['versao'] ?? 0) + 1, 'atualizadoEm' => $agora, 'aparelho' => 'Importação do Instagram', 'dados' => $d])) return;
+    @file_put_contents($feito, "$agora novos=$novos atualizados=$atual\n");
   });
 }
 function cfg_loja($d){
@@ -212,7 +222,7 @@ function cfg_loja($d){
     'loja' => $t('loja', 'Brechó Tear'), 'whatsapp' => preg_replace('/\D/', '', $t('whatsapp', '41984370291')),
     'instagram' => $t('instagram', '@brecho.tear'), 'cidade' => $t('cidade', 'Cascavel-PR'), 'descontoPix' => (float)($c['descontoPix'] ?? 0),
     'parcelas' => (int)($c['parcelas'] ?? 3), 'chavePix' => $c['chavePix'] ?? '', 'frase' => $t('frase', 'Curadoria de roupas vintage, atemporais e atuais. Peças únicas, conferidas uma a uma.'),
-    'retirada' => $c['retirada'] ?? '', 'freteTexto' => $t('freteTexto', 'Envio pela J&T Express. O frete é cotado pelo WhatsApp, conforme o CEP.'), 'transportadora' => $t('transportadora', 'J&T Express'),
+    'retirada' => $c['retirada'] ?? '', 'freteTexto' => $t('freteTexto', 'Envio pela J&T Express. O frete é cotado pelo WhatsApp, conforme o CEP.'), 'transportadora' => $t('transportadora', 'J&T Express'), 'prazoEntrega' => (int)($c['prazoEntrega'] ?? 10),
     'grupoVip' => $t('grupoVip', 'https://chat.whatsapp.com/IrbccVabOpAL0RUh2vHslF'), 'tiktok' => $t('tiktok', '@brechotear'), 'facebook' => $t('facebook', 'tearbrecho'),
     'email' => $t('email', 'sas.brechotear@gmail.com'), 'cnpj' => $t('cnpj', '66.105.155/0001-09'),
     'endereco' => $c['endereco'] ?? '', 'cepOrigem' => preg_replace('/\D/', '', $t('cepOrigem', '85819690')), 'frete' => $fr ?: null,
@@ -541,7 +551,7 @@ switch ($acao) {
       if (isset($p['canais']['site']) && $p['canais']['site'] === false) continue;
       $st = status_produto($p, $res);
       if ($st === 'Inativo' || empty($p['fotos'])) continue;
-      if ($st === 'Vendido' && (time() - strtotime($p['atualizadoEm'] ?? '2000-01-01')) > 30 * 86400) continue;
+      if ($st === 'Vendido' && (time() - strtotime($p['vendidaEm'] ?? ($p['atualizadoEm'] ?? '2000-01-01'))) > max(0, (int)($d['config']['vendidaDias'] ?? 60)) * 86400) continue;
       $lista[] = produto_publico($p, $marcas, $res, $cl);
     }
     usort($lista, function($a, $b){ $o = ['Disponivel' => 0, 'Reservado' => 1, 'Vendido' => 2]; return ($o[$a['status']] - $o[$b['status']]) ?: strcmp($b['dataEntrada'], $a['dataEntrada']); });

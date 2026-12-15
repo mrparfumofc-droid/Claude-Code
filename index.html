@@ -476,7 +476,7 @@ if (!D.config) D.config = {};
 function cfg(){
   return Object.assign({
     loja:'Brechó Tear', whatsapp:'41984370291', instagram:'@brecho.tear', cidade:'Cascavel-PR', descontoPix:0, parcelas:3, chavePix:'',
-    frase:'Curadoria de roupas vintage, atemporais e atuais. Peças únicas, conferidas uma a uma.', retirada:'', freteTexto:'Envio pela J&T Express. O frete é cotado pelo WhatsApp, conforme o CEP.', transportadora:'J&T Express',
+    frase:'Curadoria de roupas vintage, atemporais e atuais. Peças únicas, conferidas uma a uma.', retirada:'', freteTexto:'Envio pela J&T Express. O frete é cotado pelo WhatsApp, conforme o CEP.', transportadora:'J&T Express', prazoEntrega:10, vendidaDias:60,
     grupoVip:'https://chat.whatsapp.com/IrbccVabOpAL0RUh2vHslF', tiktok:'@brechotear', facebook:'tearbrecho', email:'sas.brechotear@gmail.com', cnpj:'66.105.155/0001-09',
     endereco:'', cepOrigem:'85819-690', frete:{}, google:{},
     taxaDebito:1.5, taxaCredito:3.5, categorias:CATEGORIAS_PADRAO.slice(), hashtags:'#brechotear #brecho #brechoonline #modacircular #vintage #garimpo'
@@ -1117,7 +1117,7 @@ function vPecas(){
   </div>
   ${nSel ? `<div class="bulk"><b>${nSel} selecionada(s)</b><span style="flex:1"></span>
     <button class="btn" onclick="enviarWhatsSel()">${ic('send','sm')}Postar no WhatsApp</button>
-    <button class="btn" onclick="loteStatus('Reservado')">Reservar</button><button class="btn" onclick="loteStatus('')">Disponível</button><button class="btn" onclick="loteStatus('Inativo')">Inativar</button>
+    <button class="btn" onclick="loteStatus('Reservado')">Reservar</button><button class="btn" onclick="loteStatus('')">Disponível</button><button class="btn" onclick="marcarVendida(Object.keys(UI.sel).map(Number))">Vendida</button><button class="btn" onclick="loteStatus('Inativo')">Inativar</button>
     <button class="btn" onclick="imprimirEtiquetas(selecionadas())">${ic('printer','sm')}Etiquetas</button>
     <button class="btn" onclick="UI.sel={}; renderView()">${ic('x','sm')}Limpar</button></div>` : ''}
   ${!l.length ? '<div class="card">' + (D.produtos.length ? vazio('Nenhuma peça neste filtro', '<br>Mude o filtro ou a busca.') : vazio('Nenhuma peça cadastrada', '<br>Cadastre a primeira peça com fotos, preço e descrição.', '<button class="btn pri" onclick="novaPeca()">' + ic('plus','sm') + 'Cadastrar peça</button>')) + '</div>'
@@ -1187,7 +1187,9 @@ function abrirPeca(id, foto, aba){
           <button onclick="postarAgora([${p.id}])">${ic('send')}WhatsApp</button>
           <button onclick="compartilhar(${p.id})">${ic('share')}Compartilhar</button>
           ${p.status === 'Reservado' ? '<button onclick="mudarStatus(' + p.id + ', \'\')">' + ic('undo') + 'Liberar</button>' : '<button onclick="mudarStatus(' + p.id + ', \'Reservado\')">' + ic('clock') + 'Reservar</button>'}
+          ${(p.estoque||0) > 0 ? '<button onclick="marcarVendida([' + p.id + '])">' + ic('tags') + 'Marcar vendida</button>' : '<button onclick="voltarEstoque(' + p.id + ')">' + ic('undo') + 'Voltar ao estoque</button>'}
         </div>
+        <div class="small muted" style="margin-top:8px">${(p.estoque||0) > 0 ? 'Estoque ' + p.estoque + '. Quando zera, a loja mostra a etiqueta “Vendida” sozinha.' : 'Estoque zerado: a loja mostra esta peça com a etiqueta “Vendida”.'}</div>
       </div>
     </div>
     <div class="tabs" style="margin-top:6px">${[['detalhes','Detalhes'],['divulgacao','Divulgação'],['historico','Histórico']].map(([k, t]) => '<button class="' + (DET.aba === k ? 'on' : '') + '" onclick="DET.aba=\'' + k + '\'; abrirPeca(' + p.id + ',' + i + ',\'' + k + '\')">' + t + '</button>').join('')}</div>
@@ -1221,6 +1223,18 @@ const pecaPorId = id => D.produtos.find(p => p.id === id);
 const linkPeca = id => location.origin + location.pathname.replace(/[^/]*$/, '') + 'loja/#p' + id;
 function waFmt(t){ return esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/~([^~\n]+)~/g, '<s>$1</s>').replace(/_([^_\n]+)_/g, '<i>$1</i>'); }
 function mudarStatus(id, st){ const p = pecaPorId(id); p.status = st; p.reservadoEm = st === 'Reservado' ? hojeStr() : null; p.atualizadoEm = new Date().toISOString(); salvar(); abrirPeca(id, DET.foto); renderView(); toast(st === 'Reservado' ? 'Peça reservada' : 'Peça liberada'); }
+function marcarVendida(ids){
+  const l = ids.map(pecaPorId).filter(p => p && (p.estoque||0) > 0); if (!l.length) return toast('Nenhuma peça em estoque na seleção', false);
+  if (!confirmar(l.length === 1 ? 'Marcar “' + l[0].nome + '” como vendida? O estoque vai a zero e a loja mostra a etiqueta “Vendida”.\n\nPara registrar valor e cliente, use o botão Vender.' : 'Marcar ' + l.length + ' peças como vendidas? O estoque delas vai a zero.')) return;
+  l.forEach(p => { D.movimentacoes.push({ id:uid(), produtoId:p.id, produtoNome:p.nome, tipo:'saida', quantidade:p.estoque, data:hojeStr(), observacao:'Marcada como vendida' }); p.estoque = 0; if (p.status === 'Reservado') p.status = ''; p.vendidaEm = new Date().toISOString(); p.atualizadoEm = p.vendidaEm; });
+  salvar(); UI.sel = {}; if (ids.length === 1 && DET) abrirPeca(ids[0], DET.foto); renderView(); toast(l.length === 1 ? 'Peça marcada como vendida' : l.length + ' peças marcadas como vendidas');
+}
+function voltarEstoque(id){
+  const p = pecaPorId(id); if (!p) return;
+  p.estoque = 1; p.vendidaEm = null; p.atualizadoEm = new Date().toISOString();
+  D.movimentacoes.push({ id:uid(), produtoId:p.id, produtoNome:p.nome, tipo:'entrada', quantidade:1, data:hojeStr(), observacao:'Voltou ao estoque' });
+  salvar(); abrirPeca(id, DET.foto); renderView(); toast('Peça disponível de novo na loja');
+}
 function excluirPeca(id){
   const p = pecaPorId(id); if (!p) return;
   const temVenda = D.vendas.some(v => (v.itens||[]).some(i => i.produtoId === id));
@@ -1902,6 +1916,8 @@ function vLoja(){
       <label class="field"><span>CNPJ</span><input class="inp" value="${esc(c.cnpj)}" onchange="salvarCfg({ cnpj:this.value })"></label>
       <label class="field"><span>Endereço (aparece no rodapé)</span><input class="inp" value="${esc(c.endereco)}" placeholder="Rua, número, bairro, cidade" onchange="salvarCfg({ endereco:this.value })"></label>
       <label class="field"><span>Transportadora</span><input class="inp" value="${esc(c.transportadora)}" onchange="salvarCfg({ transportadora:this.value })"></label>
+      <label class="field"><span>Prazo de entrega padrão</span><div class="pre"><i>dias</i><input class="inp" type="number" min="1" max="60" value="${esc(c.prazoEntrega)}" onchange="salvarCfg({ prazoEntrega:Math.max(1, +this.value || 10) })"></div></label>
+      <label class="field"><span>Peça vendida fica na loja com etiqueta “Vendida” por</span><div class="pre"><i>dias</i><input class="inp" type="number" min="0" max="365" value="${esc(c.vendidaDias)}" onchange="salvarCfg({ vendidaDias:Math.max(0, +this.value || 0) })"></div></label>
       <label class="field"><span>CEP de origem dos envios</span><input class="inp" inputmode="numeric" value="${esc(c.cepOrigem)}" placeholder="00000-000" onchange="salvarCfg({ cepOrigem:this.value })"></label>
     </div></section>
   <section class="card" style="margin-top:16px"><div class="card-h"><div><h3>Frete estimado por região</h3><p>Com os valores preenchidos, a cliente digita o CEP na página da peça e vê a estimativa. Em branco, a loja informa que o frete é confirmado no WhatsApp.</p></div></div>
