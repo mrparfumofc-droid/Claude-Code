@@ -19,7 +19,9 @@
 "DgbXLQjka8i_1.jpg",
 "DgbXLQjka8i_2.jpg",
 "DgbXLQjka8i_3.jpg"
-]
+],
+"preco": 92.0,
+"sku": "CALCA-ANIMALE"
 },
 {
 "ig": "DgbVUptm1SH",
@@ -42,7 +44,9 @@
 "DgbVUptm1SH_1.jpg",
 "DgbVUptm1SH_2.jpg",
 "DgbVUptm1SH_3.jpg"
-]
+],
+"preco": 69.9,
+"sku": "CAMISA-DELURIA"
 },
 {
 "ig": "DgbTuxsm3zc",
@@ -64,7 +68,9 @@
 "fotos": [
 "DgbTuxsm3zc_1.jpg",
 "DgbTuxsm3zc_2.jpg"
-]
+],
+"preco": 79.9,
+"sku": "VESTIDO-CANAL-CONCEPT"
 },
 {
 "ig": "DgbHuGyGiGG",
@@ -86,7 +92,9 @@
 "fotos": [
 "DgbHuGyGiGG_1.jpg",
 "DgbHuGyGiGG_2.jpg"
-]
+],
+"preco": 92.0,
+"sku": "VESTIDO-CHOLET"
 },
 {
 "ig": "DgN-Vq0mmz4",
@@ -108,7 +116,9 @@
 "fotos": [
 "DgNxVq0mmz4_1.jpg",
 "DgNxVq0mmz4_2.jpg"
-]
+],
+"preco": 65.0,
+"sku": "BLUSA-BANANA-REPUBLIC"
 },
 {
 "ig": "DgN8AaEmgM4",
@@ -125,7 +135,8 @@
 "fotos": [
 "DgN8AaEmgM4_1.jpg"
 ],
-"vendida": true
+"vendida": true,
+"sku": "VESTIDO-ENTS-ENCANTOS"
 },
 {
 "ig": "DgN4xq7Gpyk",
@@ -143,7 +154,8 @@
 "DgN4xq7Gpyk_1.jpg",
 "DgN4xq7Gpyk_2.jpg"
 ],
-"vendida": true
+"vendida": true,
+"sku": "VESTIDO-AMISSIMA"
 },
 {
 "ig": "DgG11LXmn2z",
@@ -165,7 +177,9 @@
 "fotos": [
 "DgG11LXmn2z_1.jpg",
 "DgG11LXmn2z_2.jpg"
-]
+],
+"preco": 39.9,
+"sku": "CAMISA-HANDARA"
 },
 {
 "ig": "DgG0bu-mpQH",
@@ -189,7 +203,9 @@
 "DgG0buxmpQH_1.jpg",
 "DgG0buxmpQH_2.jpg",
 "DgG0buxmpQH_3.jpg"
-]
+],
+"preco": 189.9,
+"sku": "VESTIDO-CALVIN-KLEIN"
 },
 {
 "ig": "DgGzRFrGuqX",
@@ -211,7 +227,9 @@
 "fotos": [
 "DgGzRFrGuqX_1.jpg",
 "DgGzRFrGuqX_2.jpg"
-]
+],
+"preco": 59.9,
+"sku": "BLUSA-COLCCI"
 },
 {
 "ig": "Df6Gsp8m0AG",
@@ -233,7 +251,9 @@
 "Df6Gsp8m0AG_1.jpg",
 "Df6Gsp8m0AG_2.jpg"
 ],
-"era": "local-vinho"
+"era": "local-vinho",
+"preco": 79.9,
+"sku": "REGATA-LE-LIS-BLANC"
 },
 {
 "ig": "Df5_7Zym-Ff",
@@ -257,7 +277,9 @@
 "Df5y7ZymxFf_2.jpg",
 "Df5y7ZymxFf_3.jpg"
 ],
-"era": "local-listrada"
+"era": "local-listrada",
+"preco": 99.9,
+"sku": "CAMISA-POLO-RALPH-LAUREN"
 },
 {
 "ig": "Df5-eLcmxjf",
@@ -280,7 +302,9 @@
 "Df5xeLcmxjf_1.jpg",
 "Df5xeLcmxjf_2.jpg"
 ],
-"era": "local-folhas"
+"era": "local-folhas",
+"preco": 59.9,
+"sku": "CAMISA-ISTAMBUL"
 },
 {
 "ig": "Df55-7FGlkY",
@@ -302,7 +326,9 @@
 "fotos": [
 "Df55x7FGlkY_1.jpg"
 ],
-"era": "local-bata"
+"era": "local-bata",
+"preco": 79.9,
+"sku": "BATA-GUESS"
 },
 {
 "ig": "Df54rNCmmYM",
@@ -325,7 +351,9 @@
 "Df54rNCmmYM_1.jpg",
 "Df54rNCmmYM_2.jpg"
 ],
-"era": "local-rosa"
+"era": "local-rosa",
+"preco": 69.9,
+"sku": "CAMISA-DUDALINA"
 },
 {
 "ig": "Df53TXSmjVV",
@@ -347,7 +375,9 @@
 "fotos": [
 "Df53TXSmjVV_1.jpg",
 "Df53TXSmjVV_2.jpg"
-]
+],
+"preco": 79.9,
+"sku": "CAMISA-CHOLET"
 },
 {
 "ig": "Dfh1UfjzxPH",
@@ -368,7 +398,9 @@
 "desc": "Vestido midi em berinjela profundo, quase preto. Modelagem de alfaiataria, mangas 7/8, decote com laço estruturado e zíper de metal nas costas. Tecido encorpado, com elasticidade.\n\n68% viscose, 27% poliamida, 5% elastano. Etiqueta 42, veste 38/40. Perfeito estado.",
 "fotos": [
 "Dfh1UfjzxPH_1.jpg"
-]
+],
+"preco": 69.9,
+"sku": "VESTIDO-P-A-CONCEPT"
 },
 {
 "ig": "De97Z72mg7O",
@@ -390,7 +422,9 @@
 "fotos": [
 "De97Z72mg7O_1.jpg",
 "De97Z72mg7O_2.jpg"
-]
+],
+"preco": 109.9,
+"sku": "CAMISA-PIERRE-CARDIN"
 },
 {
 "ig": "De5Wx-ITlo7",
@@ -406,7 +440,9 @@
 "desc": "Gravata clássica Yves Saint Laurent em azul-marinho, com etiqueta C.G.C.\n\nComposição: 100% poliéster.",
 "fotos": [
 "De5WxxITlo7_1.jpg"
-]
+],
+"preco": 89.9,
+"sku": "GRAVATA-YSL"
 },
 {
 "ig": "De5Pg0pGtSP",
@@ -428,7 +464,9 @@
 "fotos": [
 "De5Pg0pGtSP_1.jpg",
 "De5Pg0pGtSP_2.jpg"
-]
+],
+"preco": 89.9,
+"sku": "CAMISA-WOLENS"
 },
 {
 "ig": "Deuv16_z4UT",
@@ -448,7 +486,9 @@
 "desc": "Calça de alfaiataria de corte reto, com pregas frontais e logo bordado no bolso traseiro.\n\nGancho: 33 cm. Excelente estado de conservação.",
 "fotos": [
 "Deuv16yz4UT_1.jpg"
-]
+],
+"preco": 139.9,
+"sku": "CALCA-PIERRE-CARDIN"
 },
 {
 "ig": "DescvsFmprU",
@@ -470,7 +510,9 @@
 "DescvsFmprU_1.jpg",
 "DescvsFmprU_2.jpg",
 "DescvsFmprU_3.jpg"
-]
+],
+"preco": 269.9,
+"sku": "CALCA-YSL"
 },
 {
 "ig": "DeK7bUBmj3F",
@@ -493,7 +535,9 @@
 "DeK7bUBmj3F_1.jpg",
 "DeK7bUBmj3F_2.jpg"
 ],
-"vendida": true
+"vendida": true,
+"preco": 89.9,
+"sku": "CAMISA-RICARDO-ALMEIDA"
 },
 {
 "ig": "Dd2Tq7rGhfR",
@@ -515,7 +559,9 @@
 "fotos": [
 "Dd2Tq7rGhfR_1.jpg",
 "Dd2Tq7rGhfR_2.jpg"
-]
+],
+"preco": 69.9,
+"sku": "VESTIDO-ZARA"
 },
 {
 "ig": "DdxhiCrDIQ8",
@@ -537,7 +583,9 @@
 "fotos": [
 "DdxhiCrDIQ8_1.jpg",
 "DdxhiCrDIQ8_2.jpg"
-]
+],
+"preco": 239.9,
+"sku": "JAQUETA-ALL-LEATHER"
 },
 {
 "ig": "DdxfAvyDEYe",
@@ -558,7 +606,9 @@
 "fotos": [
 "DdxfAvyDEYe_1.jpg",
 "DdxfAvyDEYe_2.jpg"
-]
+],
+"preco": 65.0,
+"sku": "CALCA-SPLASH"
 },
 {
 "ig": "DdxbtR-m0la",
@@ -581,7 +631,9 @@
 "DdxbtRxm0la_1.jpg",
 "DdxbtRxm0la_2.jpg"
 ],
-"era": "local-madreperola"
+"era": "local-madreperola",
+"preco": 149.9,
+"sku": "VESTIDO-MADREPEROLA"
 },
 {
 "ig": "DdnGvYsjG9r",
@@ -599,7 +651,9 @@
 "DdnGvYsjG9r_1.jpg",
 "DdnGvYsjG9r_2.jpg"
 ],
-"vendida": true
+"vendida": true,
+"preco": 89.9,
+"sku": "CAMISA-ARMANI-COLLEZIONI"
 },
 {
 "ig": "DdaQS5TzY-2",
@@ -621,7 +675,9 @@
 "fotos": [
 "DdaQS5TzYx2_1.jpg",
 "DdaQS5TzYx2_2.jpg"
-]
+],
+"preco": 189.9,
+"sku": "BLAZER-BCBGMAXAZRIA"
 },
 {
 "ig": "DdX2ZBwDOt9",
@@ -642,7 +698,9 @@
 "DdX2ZBwDOt9_1.jpg",
 "DdX2ZBwDOt9_2.jpg",
 "DdX2ZBwDOt9_3.jpg"
-]
+],
+"preco": 95.0,
+"sku": "CALCA-RAG-BONE"
 },
 {
 "ig": "DdMdPUDRw2p",
@@ -659,7 +717,8 @@
 "fotos": [
 "DdMdPUDRw2p_1.jpg",
 "DdMdPUDRw2p_2.jpg"
-]
+],
+"sku": "CALCA-DIOR"
 },
 {
 "ig": "DdLgJotFiCf",
@@ -683,7 +742,9 @@
 "DdLgJotFiCf_1.jpg",
 "DdLgJotFiCf_2.jpg",
 "DdLgJotFiCf_3.jpg"
-]
+],
+"preco": 89.9,
+"sku": "VESTIDO-AMARO"
 },
 {
 "ig": "DdKcnalT6Rq",
@@ -704,7 +765,9 @@
 "desc": "Vestido de alfaiataria preto com decote quadrado, mangas curtas e barra off-white com aplicação de renda. Grife brasileira.\n\nEtiqueta 38, veste P/38. Alfaiataria encorpada, sem etiqueta de composição. Excelente estado de conservação.",
 "fotos": [
 "DdKcnalT6Rq_1.jpg"
-]
+],
+"preco": 139.9,
+"sku": "VESTIDO-LUZIA-FAZZOLLI"
 },
 {
 "ig": "DdFkATPmsQt",
@@ -722,7 +785,8 @@
 "DdFkATPmsQt_1.jpg",
 "DdFkATPmsQt_2.jpg",
 "DdFkATPmsQt_3.jpg"
-]
+],
+"sku": "BLAZER-DZL"
 },
 {
 "ig": "DdH9sv1zMCl",
@@ -745,6 +809,8 @@
 "DdH9sv1zMCl_1.jpg",
 "DdH9sv1zMCl_2.jpg",
 "DdH9sv1zMCl_3.jpg"
-]
+],
+"preco": 190.0,
+"sku": "VESTIDO-VILLAGE-CONDOTTI"
 }
 ]

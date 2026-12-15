@@ -199,9 +199,9 @@ function aplicar_seed(){
         if (!empty($it['vendida']) && (int)($p['estoque'] ?? 0) > 0 && empty($p['seedV2'])) { $p['estoque'] = 0; $p['vendidaEm'] = $agora; }
         $p['seedV2'] = true; $p['atualizadoEm'] = $agora; $d['produtos'][$pos] = $p; $atual++;
       } else {
-        $sku = 'TEAR-' . str_pad((string)$n, 4, '0', STR_PAD_LEFT);
+        $sku = $it['sku'] ?? ('TEAR-' . str_pad((string)$n, 4, '0', STR_PAD_LEFT));
         $d['produtos'][] = array_merge(['id' => ++$maxId, 'origem' => $org, 'sku' => $sku, 'codigo' => $sku, 'epoca' => '', 'tags' => '',
-          'precoVenda' => 99.9, 'precoPromo' => 0, 'precoCusto' => 0, 'estoque' => empty($it['vendida']) ? 1 : 0, 'status' => '', 'fotos' => $fotos, 'seedV2' => true,
+          'precoVenda' => (float)($it['preco'] ?? 99.9), 'precoPromo' => 0, 'precoCusto' => 0, 'estoque' => empty($it['vendida']) ? 1 : 0, 'status' => '', 'fotos' => $fotos, 'seedV2' => true,
           'criadoEm' => $agora, 'atualizadoEm' => $agora, 'vendidaEm' => empty($it['vendida']) ? null : $agora,
           'publicarWhatsapp' => true, 'canais' => ['whatsapp' => true, 'site' => true, 'instagram' => true]], $campos);
         $n++; $novos++;
@@ -211,6 +211,32 @@ function aplicar_seed(){
     if (file_exists($F_DB)) @copy($F_DB, "$BASE/backups/db-" . date('Ymd-His') . '-v' . (int)($db['versao'] ?? 0) . '.json');
     if (!gravar_json($F_DB, ['versao' => (int)($db['versao'] ?? 0) + 1, 'atualizadoEm' => $agora, 'aparelho' => 'Importação do Instagram', 'dados' => $d])) return;
     @file_put_contents($feito, "$agora novos=$novos atualizados=$atual\n");
+  });
+}
+/* ---------- v3: preço do Instagram e SKU "TIPO-MARCA" nas peças importadas (roda uma vez) ---------- */
+function aplicar_ajuste_v3(){
+  global $BASE;
+  $arq = __DIR__ . '/seed/seed.php'; $feito = "$BASE/seed_ig_v3.done";
+  if (file_exists($feito) || !file_exists($arq)) return;
+  com_trava(function() use ($arq, $feito) {
+    global $BASE, $F_DB;
+    if (file_exists($feito)) return;
+    $seed = include $arq; if (!is_array($seed)) return;
+    $por = []; foreach ($seed as $it) $por['ig:' . $it['ig']] = $it;
+    $db = db(); $d = $db['dados'] ?? null; if (!is_array($d) || empty($d['produtos'])) return;
+    $usados = []; foreach ($d['produtos'] as $p) $usados[$p['sku'] ?? ''] = 1;
+    $mud = 0;
+    foreach ($d['produtos'] as $i => $p) {
+      $it = $por[$p['origem'] ?? ''] ?? null; if (!$it) continue;
+      if (isset($it['preco']) && abs((float)($p['precoVenda'] ?? 0) - 99.9) < 0.001) { $p['precoVenda'] = (float)$it['preco']; $mud++; }
+      if (!empty($it['sku']) && strpos((string)($p['sku'] ?? ''), 'TEAR-') === 0 && empty($usados[$it['sku']])) { unset($usados[$p['sku']]); $p['sku'] = $p['codigo'] = $it['sku']; $usados[$it['sku']] = 1; $mud++; }
+      $d['produtos'][$i] = $p;
+    }
+    if ($mud) {
+      if (file_exists($F_DB)) @copy($F_DB, "$BASE/backups/db-" . date('Ymd-His') . '-v' . (int)($db['versao'] ?? 0) . '.json');
+      if (!gravar_json($F_DB, ['versao' => (int)($db['versao'] ?? 0) + 1, 'atualizadoEm' => date('c'), 'aparelho' => 'Preços do Instagram', 'dados' => $d])) return;
+    }
+    @file_put_contents($feito, date('c') . " alteracoes=$mud\n");
   });
 }
 function cfg_loja($d){
@@ -271,6 +297,7 @@ if ($acao === 'foto') {
 }
 
 aplicar_seed();
+aplicar_ajuste_v3();
 switch ($acao) {
 
 /* ======================= AUTENTICAÇÃO ======================= */

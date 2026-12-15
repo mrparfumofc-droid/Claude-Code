@@ -802,10 +802,12 @@ function medidasTexto(p){
   return o.join(' · ');
 }
 function gerarSku(p, codigo){
-  const cat = p.categoria ? sigla(p.categoria, 3) : 'GER';
-  const mar = p.marcaNome ? sigla(p.marcaNome, 3) : 'SM';
-  const tam = p.variacoes ? sigla(String(p.variacoes).split(/[ ,/]/)[0], 3) : 'U';
-  return 'TEAR-' + cat + '-' + mar + '-' + tam + '-' + (String(codigo||'').replace(/\D/g,'') || String(D.contadorProduto).padStart(4,'0'));
+  const slug = t => semAcento(String(t||'')).toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const tipo = slug(String(p.nome||'').trim().split(/\s+/)[0]) || slug(p.categoria) || 'PECA';
+  const base = tipo + (p.marcaNome ? '-' + slug(p.marcaNome) : '');
+  let sku = base, k = 2;
+  while (D.produtos.some(x => x.id !== p.id && String(x.sku||'').toUpperCase() === sku)) sku = base + '-' + (k++);
+  return sku;
 }
 function textoOferta(p, modelo){
   const c = cfg(), m = nomeMarca(p), med = medidasTexto(p), pf = precoAtual(p), promo = p.precoPromo > 0 && p.precoPromo < p.precoVenda;
@@ -1154,7 +1156,7 @@ function menuPecas(){
 function selecionarTodas(){ UI.sel = {}; filtrarPecas().forEach(p => UI.sel[p.id] = true); renderView(); }
 function gerarSkusFaltantes(){
   const usados = new Set(D.produtos.filter(p => p.sku).map(p => p.sku.toLowerCase())); let n = 0;
-  D.produtos.filter(p => !p.sku).forEach(p => { let s = gerarSku({ categoria:p.categoria, marcaNome:nomeMarca(p), variacoes:p.variacoes }, p.codigo), b = s, k = 2; while (usados.has(s.toLowerCase())) s = b + '-' + (k++); usados.add(s.toLowerCase()); p.sku = s; n++; });
+  D.produtos.filter(p => !p.sku).forEach(p => { let s = gerarSku({ id:p.id, nome:p.nome, categoria:p.categoria, marcaNome:nomeMarca(p), variacoes:p.variacoes }, p.codigo), b = s, k = 2; while (usados.has(s.toLowerCase())) s = b + '-' + (k++); usados.add(s.toLowerCase()); p.sku = s; n++; });
   salvar(); renderView(); toast(n + ' SKU(s) gerado(s)');
 }
 
@@ -1245,7 +1247,7 @@ function duplicarPeca(id){
   const p = pecaPorId(id); const n = JSON.parse(JSON.stringify(p));
   n.id = uid(); n.codigo = 'P' + String(D.contadorProduto).padStart(4, '0'); D.contadorProduto++;
   Object.assign(n, { nome:p.nome + ' (cópia)', fotos:[], status:'', publicadoWhatsappEm:null, dataEntrada:hojeStr(), estoque:1, criadoEm:new Date().toISOString() });
-  n.sku = gerarSku({ categoria:n.categoria, marcaNome:nomeMarca(n), variacoes:n.variacoes }, n.codigo);
+  n.sku = gerarSku({ id:n.id, nome:n.nome, categoria:n.categoria, marcaNome:nomeMarca(n), variacoes:n.variacoes }, n.codigo);
   D.produtos.push(n); salvar(); toast('Peça duplicada. Adicione as fotos.'); editarPeca(n.id);
 }
 function ajusteEstoque(id){
@@ -1427,7 +1429,7 @@ async function adicionarFotos(files){
 }
 function capaFoto(i){ const [x] = FORM.fotos.splice(i, 1); FORM.fotos.unshift(x); FORM.sujo = true; pintarFotos(); atualizarPrevia(); }
 function removerFoto(i){ FORM.fotos.splice(i, 1); FORM.sujo = true; pintarFotos(); atualizarPrevia(); }
-function skuAuto(){ const p = FORM.id ? pecaPorId(FORM.id) : null; $('#f-sku').value = gerarSku({ categoria:val('f-cat'), marcaNome:val('f-marca'), variacoes:val('f-tam') }, p ? p.codigo : 'P' + String(D.contadorProduto).padStart(4, '0')); FORM.sujo = true; }
+function skuAuto(){ const p = FORM.id ? pecaPorId(FORM.id) : null; $('#f-sku').value = gerarSku({ id:p ? p.id : null, nome:val('f-nome'), categoria:val('f-cat'), marcaNome:val('f-marca'), variacoes:val('f-tam') }, p ? p.codigo : 'P' + String(D.contadorProduto).padStart(4, '0')); FORM.sujo = true; }
 function sugerirDescricao(){
   const med = ['busto','cintura','quadril','ombro','manga','comprimento'].map(k => [k, val('f-m-' + k)]).filter(x => x[1]).map(([k, v]) => k + ' ' + v + ' cm').join(', ');
   const t = gerarDescricao({ nome:val('f-nome'), marca:val('f-marca'), material:val('f-tecido'), cor:val('f-cor'), epoca:val('f-epoca'), estado:val('f-estado'), variacoes:val('f-tam'), medidas:med });
@@ -1469,7 +1471,7 @@ function salvarPeca(outra){
     fotos:FORM.fotos.slice(), atualizadoEm:new Date().toISOString()
   };
   const codigo = ant ? ant.codigo : 'P' + String(D.contadorProduto).padStart(4, '0');
-  if (!dados.sku) dados.sku = gerarSku({ categoria:dados.categoria, marcaNome: marca ? marca.nome : '', variacoes:dados.variacoes }, codigo);
+  if (!dados.sku) dados.sku = gerarSku({ id:FORM.id, nome:dados.nome, categoria:dados.categoria, marcaNome: marca ? marca.nome : '', variacoes:dados.variacoes }, codigo);
   const rep = D.produtos.find(x => x.id !== FORM.id && x.sku && x.sku.toLowerCase() === dados.sku.toLowerCase());
   if (rep) return toast('Esse SKU já é usado por: ' + rep.nome, false);
   let id = FORM.id;
