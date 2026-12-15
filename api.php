@@ -212,10 +212,10 @@ function cfg_loja($d){
     'loja' => $t('loja', 'Brechó Tear'), 'whatsapp' => preg_replace('/\D/', '', $t('whatsapp', '41984370291')),
     'instagram' => $t('instagram', '@brecho.tear'), 'cidade' => $t('cidade', 'Cascavel-PR'), 'descontoPix' => (float)($c['descontoPix'] ?? 0),
     'parcelas' => (int)($c['parcelas'] ?? 3), 'chavePix' => $c['chavePix'] ?? '', 'frase' => $t('frase', 'Curadoria de roupas vintage, atemporais e atuais. Peças únicas, conferidas uma a uma.'),
-    'retirada' => $c['retirada'] ?? '', 'freteTexto' => $t('freteTexto', 'Frete calculado pelo CEP e confirmado no WhatsApp.'),
+    'retirada' => $c['retirada'] ?? '', 'freteTexto' => $t('freteTexto', 'Envio pela J&T Express. O frete é cotado pelo WhatsApp, conforme o CEP.'), 'transportadora' => $t('transportadora', 'J&T Express'),
     'grupoVip' => $t('grupoVip', 'https://chat.whatsapp.com/IrbccVabOpAL0RUh2vHslF'), 'tiktok' => $t('tiktok', '@brechotear'), 'facebook' => $t('facebook', 'tearbrecho'),
     'email' => $t('email', 'sas.brechotear@gmail.com'), 'cnpj' => $t('cnpj', '66.105.155/0001-09'),
-    'endereco' => $c['endereco'] ?? '', 'cepOrigem' => preg_replace('/\D/', '', $c['cepOrigem'] ?? ''), 'frete' => $fr ?: null,
+    'endereco' => $c['endereco'] ?? '', 'cepOrigem' => preg_replace('/\D/', '', $t('cepOrigem', '85819690')), 'frete' => $fr ?: null,
     'google' => (!empty($g['link']) && (float)($g['nota'] ?? 0) > 0) ? ['nota' => (float)$g['nota'], 'total' => (int)($g['total'] ?? 0), 'link' => $g['link']] : null
   ];
 }

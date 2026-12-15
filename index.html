@@ -476,9 +476,9 @@ if (!D.config) D.config = {};
 function cfg(){
   return Object.assign({
     loja:'Brechó Tear', whatsapp:'41984370291', instagram:'@brecho.tear', cidade:'Cascavel-PR', descontoPix:0, parcelas:3, chavePix:'',
-    frase:'Curadoria de roupas vintage, atemporais e atuais. Peças únicas, conferidas uma a uma.', retirada:'', freteTexto:'Frete calculado pelo CEP e confirmado no WhatsApp.',
+    frase:'Curadoria de roupas vintage, atemporais e atuais. Peças únicas, conferidas uma a uma.', retirada:'', freteTexto:'Envio pela J&T Express. O frete é cotado pelo WhatsApp, conforme o CEP.', transportadora:'J&T Express',
     grupoVip:'https://chat.whatsapp.com/IrbccVabOpAL0RUh2vHslF', tiktok:'@brechotear', facebook:'tearbrecho', email:'sas.brechotear@gmail.com', cnpj:'66.105.155/0001-09',
-    endereco:'', cepOrigem:'', frete:{}, google:{},
+    endereco:'', cepOrigem:'85819-690', frete:{}, google:{},
     taxaDebito:1.5, taxaCredito:3.5, categorias:CATEGORIAS_PADRAO.slice(), hashtags:'#brechotear #brecho #brechoonline #modacircular #vintage #garimpo'
   }, D.config || {});
 }
@@ -1901,6 +1901,7 @@ function vLoja(){
       <label class="field"><span>E-mail do SAC</span><input class="inp" value="${esc(c.email)}" onchange="salvarCfg({ email:this.value })"></label>
       <label class="field"><span>CNPJ</span><input class="inp" value="${esc(c.cnpj)}" onchange="salvarCfg({ cnpj:this.value })"></label>
       <label class="field"><span>Endereço (aparece no rodapé)</span><input class="inp" value="${esc(c.endereco)}" placeholder="Rua, número, bairro, cidade" onchange="salvarCfg({ endereco:this.value })"></label>
+      <label class="field"><span>Transportadora</span><input class="inp" value="${esc(c.transportadora)}" onchange="salvarCfg({ transportadora:this.value })"></label>
       <label class="field"><span>CEP de origem dos envios</span><input class="inp" inputmode="numeric" value="${esc(c.cepOrigem)}" placeholder="00000-000" onchange="salvarCfg({ cepOrigem:this.value })"></label>
     </div></section>
   <section class="card" style="margin-top:16px"><div class="card-h"><div><h3>Frete estimado por região</h3><p>Com os valores preenchidos, a cliente digita o CEP na página da peça e vê a estimativa. Em branco, a loja informa que o frete é confirmado no WhatsApp.</p></div></div>
