@@ -157,7 +157,7 @@ function produto_publico($p, $marcas, $reservas, $cfgLoja){
     'descricao' => $p['descricao'] ?? '', 'marca' => $marcas[(string)($p['marcaId'] ?? '')] ?? '',
     'categoria' => $p['categoria'] ?? '', 'tamanho' => $p['variacoes'] ?? '', 'estado' => $p['estado'] ?? '',
     'cor' => $p['cor'] ?? '', 'tecido' => $p['material'] ?? '', 'epoca' => $p['epoca'] ?? '',
-    'medidas' => medidas_txt($p), 'preco' => (float)($p['precoVenda'] ?? 0),
+    'medidas' => medidas_txt($p), 'medidasObj' => array_filter((array)($p['medidas'] ?? [])) ?: null, 'preco' => (float)($p['precoVenda'] ?? 0),
     'precoPromocional' => ((float)($p['precoPromo'] ?? 0) > 0 && (float)$p['precoPromo'] < (float)$p['precoVenda']) ? (float)$p['precoPromo'] : null,
     'precoFinal' => $pf, 'precoPix' => round($pf * (1 - $pixPct / 100), 2),
     'status' => status_produto($p, $reservas), 'estoque' => (int)($p['estoque'] ?? 0),
@@ -165,13 +165,58 @@ function produto_publico($p, $marcas, $reservas, $cfgLoja){
     'dataEntrada' => $p['dataEntrada'] ?? ''
   ];
 }
+/* ---------- importação inicial das peças do Instagram (roda uma única vez) ---------- */
+function aplicar_seed(){
+  global $BASE;
+  $arq = __DIR__ . '/seed/seed.php'; $feito = "$BASE/seed_ig_v1.done";
+  if (file_exists($feito) || !file_exists($arq)) return;
+  com_trava(function() use ($arq, $feito) {
+    global $BASE, $F_DB;
+    if (file_exists($feito)) return;
+    $seed = include $arq; if (!is_array($seed)) return;
+    $db = db(); $d = is_array($db['dados'] ?? null) ? $db['dados'] : [];
+    foreach (['fornecedores', 'marcas', 'produtos', 'clientes', 'movimentacoes', 'vendas', 'custos'] as $k) { if (!isset($d[$k]) || !is_array($d[$k])) $d[$k] = []; }
+    if (!isset($d['config']) || !is_array($d['config'])) $d['config'] = [];
+    $ja = []; $marcas = []; $maxId = 900000;
+    foreach ($d['produtos'] as $p) { if (!empty($p['origem'])) $ja[$p['origem']] = 1; if (is_numeric($p['id'] ?? null) && $p['id'] > 900000 && $p['id'] < 999999) $maxId = max($maxId, (int)$p['id']); }
+    foreach ($d['marcas'] as $m) { $marcas[mb_strtolower($m['nome'] ?? '')] = $m['id']; $maxId = (is_numeric($m['id'] ?? null) && $m['id'] > 900000 && $m['id'] < 999999) ? max($maxId, (int)$m['id']) : $maxId; }
+    $n = (int)($d['contadorProduto'] ?? 1); $novos = 0;
+    foreach ($seed as $it) {
+      $org = 'ig:' . $it['ig']; if (isset($ja[$org])) continue;
+      $mid = null;
+      if ($it['marca'] !== '') { $k = mb_strtolower($it['marca']); if (!isset($marcas[$k])) { $marcas[$k] = ++$maxId; $d['marcas'][] = ['id' => $marcas[$k], 'nome' => $it['marca'], 'segmento' => 'Grife']; } $mid = $marcas[$k]; }
+      $fotos = [];
+      foreach ($it['fotos'] as $f) { $dst = 'ig_' . preg_replace('/[^A-Za-z0-9_.-]/', '', $f); if (file_exists("$BASE/fotos/$dst") || @copy(__DIR__ . "/seed/fotos/$f", "$BASE/fotos/$dst")) $fotos[] = $dst; }
+      $sku = 'TEAR-' . str_pad((string)$n, 4, '0', STR_PAD_LEFT);
+      $d['produtos'][] = ['id' => ++$maxId, 'origem' => $org, 'nome' => $it['nome'], 'sku' => $sku, 'codigo' => $sku, 'categoria' => $it['categoria'], 'variacoes' => $it['tam'],
+        'marcaId' => $mid, 'estado' => $it['estado'], 'cor' => $it['cor'], 'material' => $it['material'], 'epoca' => '', 'tags' => '', 'descricao' => $it['desc'],
+        'medidas' => $it['medidas'] ?: new stdClass(), 'precoVenda' => 99.9, 'precoPromo' => 0, 'precoCusto' => 0, 'estoque' => 1, 'status' => '', 'fotos' => $fotos,
+        'dataEntrada' => $it['data'], 'criadoEm' => date('c'), 'atualizadoEm' => date('c'), 'publicarWhatsapp' => true, 'canais' => ['whatsapp' => true, 'site' => true, 'instagram' => true],
+        'instagramUrl' => strpos($it['ig'], 'local-') === 0 ? '' : 'https://www.instagram.com/p/' . $it['ig'] . '/'];
+      $n++; $novos++;
+    }
+    if ($novos) {
+      $d['contadorProduto'] = $n;
+      if (file_exists($F_DB)) @copy($F_DB, "$BASE/backups/db-" . date('Ymd-His') . '-v' . (int)($db['versao'] ?? 0) . '.json');
+      if (!gravar_json($F_DB, ['versao' => (int)($db['versao'] ?? 0) + 1, 'atualizadoEm' => date('c'), 'aparelho' => 'Importação do Instagram', 'dados' => $d])) return;
+    }
+    @file_put_contents($feito, date('c') . " $novos pecas\n");
+  });
+}
 function cfg_loja($d){
   $c = $d['config'] ?? [];
+  $t = function($k, $pad = '') use ($c) { return isset($c[$k]) && $c[$k] !== '' ? $c[$k] : $pad; };
+  $fr = []; foreach ((array)($c['frete'] ?? []) as $k => $v) { if ((float)$v > 0) $fr[$k] = (float)$v; }
+  $g = (array)($c['google'] ?? []);
   return [
-    'loja' => $c['loja'] ?? 'Tear Brechó', 'whatsapp' => preg_replace('/\D/', '', $c['whatsapp'] ?? ''),
-    'instagram' => $c['instagram'] ?? '', 'cidade' => $c['cidade'] ?? '', 'descontoPix' => (float)($c['descontoPix'] ?? 5),
-    'parcelas' => (int)($c['parcelas'] ?? 3), 'chavePix' => $c['chavePix'] ?? '', 'frase' => $c['frase'] ?? '',
-    'retirada' => $c['retirada'] ?? '', 'freteTexto' => $c['freteTexto'] ?? 'Frete calculado e combinado pelo WhatsApp.'
+    'loja' => $t('loja', 'Brechó Tear'), 'whatsapp' => preg_replace('/\D/', '', $t('whatsapp', '41984370291')),
+    'instagram' => $t('instagram', '@brecho.tear'), 'cidade' => $t('cidade', 'Cascavel-PR'), 'descontoPix' => (float)($c['descontoPix'] ?? 0),
+    'parcelas' => (int)($c['parcelas'] ?? 3), 'chavePix' => $c['chavePix'] ?? '', 'frase' => $t('frase', 'Curadoria de roupas vintage, atemporais e atuais. Peças únicas, conferidas uma a uma.'),
+    'retirada' => $c['retirada'] ?? '', 'freteTexto' => $t('freteTexto', 'Frete calculado pelo CEP e confirmado no WhatsApp.'),
+    'grupoVip' => $t('grupoVip', 'https://chat.whatsapp.com/IrbccVabOpAL0RUh2vHslF'), 'tiktok' => $t('tiktok', '@brechotear'), 'facebook' => $t('facebook', 'tearbrecho'),
+    'email' => $t('email', 'sas.brechotear@gmail.com'), 'cnpj' => $t('cnpj', '66.105.155/0001-09'),
+    'endereco' => $c['endereco'] ?? '', 'cepOrigem' => preg_replace('/\D/', '', $c['cepOrigem'] ?? ''), 'frete' => $fr ?: null,
+    'google' => (!empty($g['link']) && (float)($g['nota'] ?? 0) > 0) ? ['nota' => (float)$g['nota'], 'total' => (int)($g['total'] ?? 0), 'link' => $g['link']] : null
   ];
 }
 function texto_oferta($p, $d, $modelo = null){
@@ -215,6 +260,7 @@ if ($acao === 'foto') {
   readfile($f); exit;
 }
 
+aplicar_seed();
 switch ($acao) {
 
 /* ======================= AUTENTICAÇÃO ======================= */
@@ -495,7 +541,7 @@ switch ($acao) {
       if (isset($p['canais']['site']) && $p['canais']['site'] === false) continue;
       $st = status_produto($p, $res);
       if ($st === 'Inativo' || empty($p['fotos'])) continue;
-      if ($st === 'Vendido' && (time() - strtotime($p['atualizadoEm'] ?? '2000-01-01')) > 7 * 86400) continue;
+      if ($st === 'Vendido' && (time() - strtotime($p['atualizadoEm'] ?? '2000-01-01')) > 30 * 86400) continue;
       $lista[] = produto_publico($p, $marcas, $res, $cl);
     }
     usort($lista, function($a, $b){ $o = ['Disponivel' => 0, 'Reservado' => 1, 'Vendido' => 2]; return ($o[$a['status']] - $o[$b['status']]) ?: strcmp($b['dataEntrada'], $a['dataEntrada']); });

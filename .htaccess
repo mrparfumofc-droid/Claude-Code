@@ -3,6 +3,7 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  RewriteRule ^seed/ - [F,L]
   RewriteRule ^fotos/([A-Za-z0-9_-]+\.(jpg|png|webp))$ api.php?acao=foto&n=$1 [L,QSA]
 </IfModule>
 

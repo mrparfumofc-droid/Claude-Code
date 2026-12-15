@@ -452,7 +452,7 @@ const LS_TOKEN = 'tearBrechoToken';
 const LS_SYNC = 'tearBrechoSync';
 const CAMPOS = ['fornecedores','marcas','produtos','clientes','movimentacoes','vendas','custos','contadorProduto','config'];
 
-const CATEGORIAS_PADRAO = ['Vestidos','Blusas e camisas','Saias','Calças','Shorts','Casacos e jaquetas','Conjuntos','Macacões','Moda praia','Masculino','Infantil','Calçados','Bolsas','Acessórios'];
+const CATEGORIAS_PADRAO = ['Alfaiataria','Jeans','Tricô','Estampas','Vestidos','Blusas e camisas','Saias','Calças','Shorts','Casacos e jaquetas','Conjuntos','Macacões','Moda praia','Masculino','Infantil','Calçados','Bolsas','Acessórios'];
 const ESTADOS = ['Novo com etiqueta','Seminovo excelente','Seminovo bom estado','Usado com sinais de uso'];
 const CANAIS_VENDA = ['WhatsApp','Instagram','Loja física','Loja online','Bazar / feira','Outro'];
 const PAGAMENTOS = ['Pix','Dinheiro','Débito','Crédito','Link de pagamento','Outro'];
@@ -475,8 +475,10 @@ try { const u = JSON.parse(localStorage.getItem(LS_UI)); if (u) { UI = Object.as
 if (!D.config) D.config = {};
 function cfg(){
   return Object.assign({
-    loja:'Tear Brechó', whatsapp:'', instagram:'@brecho.tear', cidade:'Cascavel-PR', descontoPix:5, parcelas:3, chavePix:'',
-    frase:'Garimpo de grife, vintage e marcas premium.', retirada:'', freteTexto:'Frete calculado e combinado pelo WhatsApp.',
+    loja:'Brechó Tear', whatsapp:'41984370291', instagram:'@brecho.tear', cidade:'Cascavel-PR', descontoPix:0, parcelas:3, chavePix:'',
+    frase:'Curadoria de roupas vintage, atemporais e atuais. Peças únicas, conferidas uma a uma.', retirada:'', freteTexto:'Frete calculado pelo CEP e confirmado no WhatsApp.',
+    grupoVip:'https://chat.whatsapp.com/IrbccVabOpAL0RUh2vHslF', tiktok:'@brechotear', facebook:'tearbrecho', email:'sas.brechotear@gmail.com', cnpj:'66.105.155/0001-09',
+    endereco:'', cepOrigem:'', frete:{}, google:{},
     taxaDebito:1.5, taxaCredito:3.5, categorias:CATEGORIAS_PADRAO.slice(), hashtags:'#brechotear #brecho #brechoonline #modacircular #vintage #garimpo'
   }, D.config || {});
 }
@@ -1894,6 +1896,20 @@ function vLoja(){
       </div>
       <label class="field"><span>Retirada</span><input class="inp" value="${esc(c.retirada)}" placeholder="Ex.: Retirada no Centro, com horário marcado" onchange="salvarCfg({ retirada:this.value })"></label>
       <label class="field"><span>Envio</span><input class="inp" value="${esc(c.freteTexto)}" onchange="salvarCfg({ freteTexto:this.value })"></label>
+      <label class="field"><span>Link do Grupo VIP</span><input class="inp" value="${esc(c.grupoVip)}" onchange="salvarCfg({ grupoVip:this.value })"></label>
+      <label class="field"><span>TikTok</span><input class="inp" value="${esc(c.tiktok)}" onchange="salvarCfg({ tiktok:this.value })"></label>
+      <label class="field"><span>E-mail do SAC</span><input class="inp" value="${esc(c.email)}" onchange="salvarCfg({ email:this.value })"></label>
+      <label class="field"><span>CNPJ</span><input class="inp" value="${esc(c.cnpj)}" onchange="salvarCfg({ cnpj:this.value })"></label>
+      <label class="field"><span>Endereço (aparece no rodapé)</span><input class="inp" value="${esc(c.endereco)}" placeholder="Rua, número, bairro, cidade" onchange="salvarCfg({ endereco:this.value })"></label>
+      <label class="field"><span>CEP de origem dos envios</span><input class="inp" inputmode="numeric" value="${esc(c.cepOrigem)}" placeholder="00000-000" onchange="salvarCfg({ cepOrigem:this.value })"></label>
+    </div></section>
+  <section class="card" style="margin-top:16px"><div class="card-h"><div><h3>Frete estimado por região</h3><p>Com os valores preenchidos, a cliente digita o CEP na página da peça e vê a estimativa. Em branco, a loja informa que o frete é confirmado no WhatsApp.</p></div></div>
+    <div class="card-b grid g3">${[['PR','Paraná'],['SUL','SC e RS'],['SP','São Paulo'],['SE','RJ, MG e ES'],['CO','Centro-Oeste e DF'],['NE','Nordeste'],['N','Norte']].map(([k, t]) => '<label class="field"><span>' + t + '</span><div class="pre"><i>R$</i><input class="inp" inputmode="decimal" placeholder="a combinar" value="' + esc((c.frete || {})[k] || '') + '" onchange="salvarCfg({ frete:Object.assign({}, cfg().frete, { ' + k + ':numIn(this.value) }) })"></div></label>').join('')}</div></section>
+  <section class="card" style="margin-top:16px"><div class="card-h"><div><h3>Avaliações no Google</h3><p>O selo de nota só aparece na loja com o link do perfil do Google preenchido, para a cliente poder conferir.</p></div></div>
+    <div class="card-b grid g3">
+      <label class="field"><span>Link do perfil no Google</span><input class="inp" value="${esc((c.google || {}).link || '')}" placeholder="https://g.page/..." onchange="salvarCfg({ google:Object.assign({}, cfg().google, { link:this.value.trim() }) })"></label>
+      <label class="field"><span>Nota</span><input class="inp" inputmode="decimal" value="${esc((c.google || {}).nota || '')}" placeholder="4,9" onchange="salvarCfg({ google:Object.assign({}, cfg().google, { nota:numIn(this.value) }) })"></label>
+      <label class="field"><span>Número de avaliações</span><input class="inp" inputmode="numeric" value="${esc((c.google || {}).total || '')}" onchange="salvarCfg({ google:Object.assign({}, cfg().google, { total:parseInt(this.value) || 0 }) })"></label>
     </div></section>
   <section class="card" style="margin-top:16px"><div class="card-h"><div><h3>Levar o catálogo para outros lugares</h3><p>Use quando for montar a loja no WooCommerce ou o catálogo do Instagram.</p></div></div>
     <div class="card-b acts">
